@@ -1,0 +1,919 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>论文写作平台 · Demo Project</title>
+<style>
+:root{
+  --accent:#6c5ce7; --accent-soft:#efeaff; --accent-deep:#5848c2;
+  --bg:#f4f5fa; --card:#ffffff; --text:#1f2330; --muted:#8a8fa3;
+  --border:#eceef5; --green:#2fbf8f; --red:#ff6b6b; --amber:#f5a623;
+  --blue:#4a90e2; --shadow:0 1px 4px rgba(30,30,60,.06);
+  --c-claim:#10b981; --c-lit:#4a90e2; --c-exp:#2fbf8f; --c-res:#f5a623; --c-fig:#d4537e;
+}
+[data-theme="dark"]{
+  --bg:#14151c; --card:#1e2029; --text:#e8eaf2; --muted:#9aa0b5;
+  --border:#2a2d3a; --accent-soft:#2a2547; --shadow:0 1px 4px rgba(0,0,0,.3);
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",Helvetica,Arial,sans-serif;}
+#app{display:flex;min-height:100vh;}
+/* sidebar */
+#side{width:218px;flex-shrink:0;background:var(--card);border-right:1px solid var(--border);
+  display:flex;flex-direction:column;position:sticky;top:0;height:100vh;}
+#side .brand{padding:18px 16px;border-bottom:1px solid var(--border);}
+#side .brand .t1{font-weight:700;font-size:15px;}
+#side .brand .t2{font-size:11px;color:var(--muted);margin-top:3px;}
+#side nav{flex:1;overflow-y:auto;padding:10px 8px;}
+#side nav a{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;
+  color:var(--text);text-decoration:none;font-size:13.5px;margin-bottom:2px;cursor:pointer;}
+#side nav a.active{background:var(--accent-soft);color:var(--accent);font-weight:600;}
+#side nav a .badge{margin-left:auto;background:var(--accent);color:#fff;font-size:11px;
+  border-radius:10px;padding:1px 7px;font-weight:600;}
+#side .foot{padding:12px 14px;border-top:1px solid var(--border);font-size:11.5px;color:var(--muted);}
+#side .foot a{color:var(--accent);text-decoration:none;cursor:pointer;display:block;margin-top:6px;font-size:12px;}
+#side .foot label{display:flex;align-items:center;gap:6px;cursor:pointer;font-size:12px;color:var(--text);margin-top:8px;}
+/* main */
+#main{flex:1;min-width:0;padding:20px 24px 60px;max-width:1080px;}
+.view-title{font-size:18px;font-weight:700;margin:0 0 2px;}
+.view-sub{font-size:12px;color:var(--muted);margin-bottom:16px;}
+.card{background:var(--card);border-radius:14px;padding:16px;margin-bottom:12px;box-shadow:var(--shadow);}
+.card h3{margin:0 0 10px;font-size:14.5px;}
+.tag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:8px;background:var(--accent-soft);
+  color:var(--accent);margin:0 4px 4px 0;font-weight:500;cursor:default;}
+.tag.lvl-gray{background:var(--border);color:var(--muted);}
+.tag.lvl-blue{background:#e8f1fd;color:#3a7bd0;}
+.tag.lvl-purple{background:var(--accent-soft);color:var(--accent);}
+.tag.lvl-amber{background:#fdf3e0;color:#d18a10);}
+.tag.st-green{background:#e4f7f0;color:#1d9e75;}
+.tag.st-red{background:#ffecec;color:#e05252;}
+.tag.st-amber{background:#fdf3e0;color:#d18a10;}
+.tag.st-gray{background:var(--border);color:var(--muted);}
+.tag.st-blue{background:#e8f1fd;color:#3a7bd0;}
+.lk{display:inline-block;font-size:11px;padding:2px 8px;border-radius:8px;margin:0 4px 4px 0;
+  cursor:pointer;font-weight:600;border:1px solid transparent;}
+.lk:hover{opacity:.75;}
+.lk.C{background:var(--accent-soft);color:var(--c-claim);}
+.lk.L{background:#e8f1fd;color:var(--c-lit);}
+.lk.E{background:#e4f7f0;color:#1d9e75;}
+.lk.R{background:#fdf3e0;color:#d18a10;}
+.lk.F{background:#fbeaf0;color:var(--c-fig);}
+.lk.W{background:#fbeaf0;color:var(--c-fig);}
+.muted{color:var(--muted);font-size:12px;}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.spacer{flex:1;}
+.btn{background:var(--accent);color:#fff;border:none;border-radius:9px;padding:7px 14px;
+  font-size:12.5px;cursor:pointer;font-weight:500;}
+.btn.ghost{background:var(--accent-soft);color:var(--accent);}
+.btn.plain{background:none;color:var(--accent);padding:4px 8px;font-size:12px;}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:12px;}
+.stat{background:var(--card);border-radius:12px;padding:12px 8px;text-align:center;box-shadow:var(--shadow);}
+.stat .n{font-size:20px;font-weight:700;color:var(--accent);}
+.stat .l{font-size:11px;color:var(--muted);margin-top:2px;}
+.prog{height:6px;border-radius:3px;background:var(--border);overflow:hidden;margin-top:6px;}
+.prog>div{height:100%;border-radius:3px;background:var(--accent);}
+.gap-item{display:flex;gap:10px;padding:9px 0;border-bottom:1px solid var(--border);font-size:13px;align-items:flex-start;}
+.gap-item:last-child{border-bottom:none;}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;}
+.chip{border:1px solid var(--border);background:var(--card);color:var(--muted);border-radius:16px;
+  padding:5px 12px;font-size:12px;cursor:pointer;}
+.chip.on{background:var(--accent);color:#fff;border-color:var(--accent);}
+.item-card{background:var(--card);border-radius:14px;padding:14px 16px;margin-bottom:10px;
+  box-shadow:var(--shadow);cursor:pointer;transition:transform .1s;}
+.item-card:hover{transform:translateY(-1px);}
+.item-card .hd{display:flex;gap:8px;align-items:flex-start;}
+.item-card .tt{font-size:14px;font-weight:600;flex:1;}
+.item-card .bd{font-size:12.5px;color:var(--muted);margin-top:6px;line-height:1.6;}
+.item-card .ft{margin-top:8px;}
+.empty{padding:36px 0;text-align:center;color:var(--muted);font-size:13px;}
+.figure-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:18px;}
+.figure-module{background:var(--card);border-radius:14px;padding:16px;box-shadow:var(--shadow);
+  border:1px solid var(--border);min-width:0;}
+.figure-module .fm-head{display:flex;align-items:flex-start;gap:10px;margin-bottom:12px;}
+.figure-module .fm-no{width:40px;height:40px;border-radius:12px;background:var(--accent);color:#fff;
+  display:flex;align-items:center;justify-content:center;font-weight:750;font-size:13px;flex-shrink:0;}
+.figure-module .fm-title{font-size:14px;font-weight:650;line-height:1.45;flex:1;}
+.figure-module .fm-updated{font-size:10.5px;color:var(--muted);margin-top:3px;}
+.figure-section{border-top:1px solid var(--border);padding-top:10px;margin-top:10px;}
+.figure-section .fs-label{font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.35px;margin-bottom:5px;}
+.figure-section .fs-text{font-size:12.5px;line-height:1.65;}
+.figure-section.done .fs-label{color:var(--green);}
+.figure-section.pending .fs-label{color:var(--amber);}
+.figure-section.boundary .fs-label{color:var(--red);}
+.figure-list{margin:4px 0 0;padding-left:18px;font-size:12.5px;line-height:1.55;}
+.figure-list li{margin-bottom:4px;}
+.figure-overview{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+.figure-overview .fo-item{border:1px solid var(--border);border-radius:10px;padding:10px;min-width:0;}
+.figure-overview .fo-title{font-size:12.5px;font-weight:650;line-height:1.4;}
+.figure-overview .fo-gap{font-size:11.5px;color:var(--muted);line-height:1.45;margin-top:5px;}
+/* drawer */
+#ovl{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:40;display:none;}
+#ovl.show{display:block;}
+#drawer{position:fixed;top:0;right:0;bottom:0;width:420px;max-width:92vw;background:var(--card);z-index:50;
+  transform:translateX(100%);transition:transform .22s ease;overflow-y:auto;padding:20px;}
+#drawer.show{transform:translateX(0);}
+#drawer h2{font-size:16px;margin:0 0 4px;}
+.d-sec{margin-top:16px;}
+.d-sec .sl{font-size:11.5px;color:var(--muted);font-weight:600;margin-bottom:6px;letter-spacing:.5px;}
+.d-kv{font-size:13px;line-height:1.7;}
+.d-kv b{color:var(--muted);font-weight:500;}
+/* modal */
+#modal{position:fixed;inset:0;z-index:60;display:none;}
+#modal.show{display:block;}
+#modal .m-bg{position:absolute;inset:0;background:rgba(0,0,0,.4);}
+#modal .m-box{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  width:calc(100% - 40px);max-width:460px;max-height:84vh;overflow-y:auto;
+  background:var(--card);border-radius:16px;padding:18px;}
+#modal .m-box h3{margin:0 0 14px;font-size:15px;}
+.f-row{margin-bottom:10px;}
+.f-row label{display:block;font-size:11.5px;color:var(--muted);margin-bottom:4px;}
+.f-row input,.f-row select,.f-row textarea{width:100%;padding:8px 11px;border:1px solid var(--border);
+  border-radius:9px;background:var(--bg);color:var(--text);font-size:13px;outline:none;font-family:inherit;}
+#toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:var(--text);color:var(--bg);
+  padding:9px 18px;border-radius:10px;font-size:13px;z-index:99;display:none;}
+@media(max-width:760px){
+  #side{position:fixed;z-index:55;transform:translateX(-100%);transition:transform .22s;}
+  #side.show{transform:translateX(0);}
+  #main{padding:14px 14px 60px;}
+  #menu-btn{display:inline-flex !important;}
+  .stats{grid-template-columns:repeat(2,1fr);}
+  .figure-grid,.figure-overview{grid-template-columns:1fr;}
+}
+#menu-btn{display:none;background:none;border:1px solid var(--border);border-radius:8px;color:var(--text);
+  padding:6px 10px;font-size:15px;cursor:pointer;margin-bottom:10px;}
+.graph-node{cursor:pointer;}
+.graph-node:hover{opacity:.8;}
+</style>
+</head>
+<body>
+<div id="app">
+  <aside id="side">
+    <div class="brand">
+      <div class="t1">论文写作平台</div>
+      <div class="t2">Demo Project · claim 驱动</div>
+    </div>
+    <nav id="nav"></nav>
+    <div class="foot">
+      <div>文件即数据库 · L/C/E/R/F 关联</div>
+      <a onclick="syncExport()">⇪ 导出到文件夹（frontmatter md）</a>
+      <a onclick="syncImport()">⇩ 从文件夹导入</a>
+      <a href="index.html">← 返回科研工作台</a>
+      <label><input type="checkbox" id="theme-cb"> 深色模式</label>
+    </div>
+  </aside>
+  <div id="main">
+    <button id="menu-btn" onclick="document.getElementById('side').classList.toggle('show')">☰</button>
+    <div id="view"></div>
+  </div>
+</div>
+<div id="ovl" onclick="closeDrawer()"></div>
+<div id="drawer"></div>
+<div id="modal"></div>
+<div id="toast"></div>
+
+<script>
+/* ============ 数据层：统一 ID 体系（L 文献 / C 逻辑点 / E 实验 / R 结果 / F 图） ============ */
+const LS_KEY='paper_platform_v1';
+const FIGURE_MODULES=[
+ {id:'F1',number:1,code:'1-A',title:'项目背景与假说：疾病模型定位 T cell 共同脆弱性',
+  status:'可整图 · 待核验',tone:'amber',updated:'2026-08-06',
+  conclusion:'Disease Model A 提示 T cell 减少与状态重塑并存；现阶段用于定位疾病相关脆弱性，不宣称下游表型已被证明来源于 T cell。',
+  experiment:'患者队列与家系分层；变异功能分型；PBMC 单细胞组成；供体级 T cell 比例与年龄/家系内部对照。',
+  completed:['队列、变异功能分型、PBMC 单细胞已有历史资产','八图框架中已冻结为疾病窗口'],
+  pending:['回到原始记录核验样本、年龄、治疗与分组口径','补 donor-level 统计、效应量和 95% CI','核验相关图的来源与结论措辞'],
+  boundary:'组成变化与轨迹不能证明 lineage；LOF 仅作天然对照。'},
+ {id:'F2',number:2,code:'2-A',title:'机制探索：全局 T cell 状态层级及其在 Disease Model A 中的失守',
+  status:'可整图 · 中风险',tone:'amber',updated:'2026-08-06',
+  conclusion:'全 T cell 分析支持从静息到 activation-ready/activated 的状态层级，Disease Model A 与该层级的构成偏移相关。',
+  experiment:'全 T 重聚类、功能模块评分、donor-level pseudobulk/组成；Gene X 描述性 UMAP；多算法 trajectory/velocity 与外部静息 signature 映射。',
+  completed:['全 T 重聚类、score、trajectory 与 mapping 资产已存在','全局 T 的 Gene X 描述性 UMAP 已完成文件级验收'],
+  pending:['补 donor consistency 与 donor-aware 统计','排除低转录量/低质量细胞造成的假性静息','加入外部 quiescence signature 并核验原始输出'],
+  boundary:'velocity、pseudotime 只支持方向一致性，不是时间因果或谱系追踪；描述性 UMAP 不是 donor-level 验证。'},
+ {id:'F3',number:3,code:'3-A',title:'功能验证：T cell 高分辨率状态与 Gene X-associated program 入口',
+  status:'高风险 · 待正式重算',tone:'red',updated:'2026-08-06',
+  conclusion:'T cell 内存在 Gene X-associated early/homeostatic program；C2 目前只能视为带共同激活轴但成分混合的状态，尚未证明为统一过渡节点，也未证明 Gene X 优于经典静息因子。',
+  experiment:'T cell C0–C4 重聚类、GSEA、CytoTRACE/Slingshot；C2 donor-aware subclustering/pseudobulk；Gene X 与经典静息因子的同口径公平 benchmark。',
+  completed:['C0–C4、GSEA 与轨迹分析已有资产','聚合复核与 Gene X/比较基因小提琴图已验收'],
+  pending:['完成 cell-level donor-aware integration 与 C2 subclustering/pseudobulk','完成公共队列 donor-level benchmark','检验 Gene X 是否提供独立于经典静息因子的增量信息'],
+  boundary:'统一写 Gene X-associated program；不得写共同过渡节点或 Gene X superiority 已确证。'},
+ {id:'F4',number:4,code:'4-A',title:'多参数正交：Shared-state 之后的状态分叉',
+  status:'线索级 · 需核验',tone:'amber',updated:'2026-08-06',
+  conclusion:'计算结果提示早期状态之后出现 Pathway Y-associated 分叉与下游重塑，但该分叉仍是方向性模型。',
+  experiment:'BEAM/tradeSeq/Slingshot 等多算法一致性；donor-level 分支占比与效应量；前瞻分选后的状态转换和 Pathway Y 功能扰动。',
+  completed:['trajectory/BEAM/tradeSeq 方向性线索与旧图资产已存在','当前八图逻辑中已定位为状态分叉模块'],
+  pending:['回到原始输出核验分叉点、基因集和参数','完成跨算法与 leave-one-donor-out 稳定性','补前瞻分选或扰动后的功能验证'],
+  boundary:'计算分叉不等于体内命运追踪；下游 remodeling 不能写成已证实的 T cell 后代。'},
+ {id:'F5',number:5,code:'5-A',title:'KO 模型与跨体系复现：由静息样态向激活程序偏移',
+  status:'内部汇报版 · 已技术 QA',tone:'blue',updated:'2026-08-06',
+  conclusion:'3 WT + 3 Gene X-KO 模型显示静息样态比例下降、activated 比例上升，并伴 T cell activation program 增强；公共数据目前仅提供描述性或探索性支持。',
+  experiment:'鼠级单细胞组成；mouse-level pseudobulk；公共人类队列 Gene X 描述与多基因 donor-level benchmark。',
+  completed:['Figure 5 正式内部汇报版已完成文件、数值和视觉 QA','pseudobulk FDR<0.05 基因已列出'],
+  pending:['补独立绝对计数与独立批次复现','完成公共队列 donor-level 公平 benchmark','补原始数据、混杂控制和独立验证'],
+  boundary:'n=3/组的双侧精确置换最小 P=0.10；cell recovery 不是体内绝对数。'},
+ {id:'F6',number:6,code:'6-A',title:'纯化 T cell 的静息深度与 activation-threshold 因果',
+  status:'最高优先 · 尚无可验收结果',tone:'red',updated:'2026-08-06',
+  conclusion:'中心假说是 Gene X 维持成熟 T cell 的低生物合成/低基础信号状态并提高激活阈值；当前仍未获得可验收的直接功能结果。',
+  experiment:'6A 绝对计数/纯度/活率；6B–D 基础 pS6、translation assay、Ki-67/DNA；6E–F 激活读出完整剂量曲线；6G–H CellTrace 首次分裂；急性 LOF、同环境竞争或生理水平 rescue。',
+  completed:['方法调研、两周实验框架和 Go/No-Go 标准已完成','流式 panel、采购/设备风险审阅与 Phase 0 方案已形成'],
+  pending:['产生每鼠独立的基础静息原始结果，且至少两个正交轴同方向','完成覆盖底部/斜率/平台的剂量曲线；不可识别时报告低剂量 AUC 而非 EC50','完成近阈值首次分裂，并补急性扰动/同环境竞争/rescue 中至少一项'],
+  boundary:'现阶段无合格 translation assay、Ki-67/DNA、pS6、激活读出或完整剂量曲线结果；下游 T cell subset 不能替代直接静息因果。'},
+ {id:'F7',number:7,code:'7-A',title:'上游机制：associated repression 解释 Gene X 持续下降',
+  status:'可整图 · 待核验',tone:'amber',updated:'2026-08-06',
+  conclusion:'患者和历史干预资产提示 associated repression 可能促成 Gene X 持续降低，但尚不足以支持直接抑制。',
+  experiment:'患者/分选 T cell 的 Gene X RNA/蛋白；甲基化位点；表达时间序列；干预；必要时补位点占据与因果干预。',
+  completed:['甲基化、表达、干预等历史图和材料已找到','上游机制在当前八图框架中冻结为 associated repression'],
+  pending:['核验 T cell 特异性、样本量、生物学重复和原始定量','补位点级甲基化、干预闭环与 direct-binding 证据','核对单时点/时间序列，避免昼夜节律过度解释'],
+  boundary:'统一写 associated with 或 contributes to；无位点和干预闭环时不写 direct repression；单一采样时点不证明 circadian disruption。'},
+ {id:'F8',number:8,code:'8-A',title:'Gene X–Pathway Y 疾病闭环',
+  status:'真实结果审阅版 · 冲突未解',tone:'red',updated:'2026-08-06',
+  conclusion:'Gene X 异常与 T cell subset 输出及表型相关，Co-IP 支持 Gene X 与 Pathway Y 处于同一复合物；现有 reporter 更符合情境性缓冲/调节，过表达 rescue 尚未成立。',
+  experiment:'Gene X-KO/WT 极化；Gene X–Pathway Y Co-IP；reporter 生物学重复；逐鼠表型量化、盲法评分；WT Gene X 过表达 proof-of-concept。',
+  completed:['极化、Co-IP、reporter、表型相关真实 panel 已重组并通过文件 QA','reporter 技术孔已重算'],
+  pending:['补逐鼠/逐供体原始定量、动物 ID、批次和盲法评分','完成 reporter 生物学重复与过表达功能验证','解决 CFU 图片与旧稿文字方向冲突；核实外部实验是否真实启动'],
+  boundary:'Co-IP 不证明直接转录调控；reporter 不支持协同激活；WT 过表达不是 Disease Model A rescue；CFU 冲突解决前不写治疗性结论。'},
+];
+const SEED={
+figures:FIGURE_MODULES,
+claims:[
+ {id:'C01',title:'基因 X 通过通路 Y 调节 T 细胞功能',level:'相关',status:'假设',
+  figure:'F1',boundary:'相关性证据，正文不得作因果表述',
+  summary:'项目核心假说：基因 X 通过通路 Y 调节 T 细胞功能',links:{lit:[],exp:['E1'],res:[]}},
+ {id:'C02',title:'机制探索：基因 X 调节代谢通路 Z',level:'机制',status:'假设',
+  figure:'F2',boundary:'机制结论须有 ≥2 个独立读出同方向',
+  summary:'机制探索：基因 X 调节代谢通路 Z',links:{lit:[],exp:['E2','E3'],res:[]}},
+ {id:'C03',title:'功能验证：KO 模型中表型变化',level:'因果',status:'假设',
+  figure:'F3',boundary:'功能结论须有 ≥2 个独立读出同方向；曲线不可识别时报 AUC 不报 EC50',
+  summary:'功能验证：KO 模型中表型变化',links:{lit:[],exp:['E4','E5'],res:['R-001']}},
+ {id:'C04',title:'深度量化：多参数正交验证',level:'因果',status:'假设',
+  figure:'F4',boundary:'多轴须同方向才成立；阴性结果须并列报告',
+  summary:'深度量化：多参数正交验证',links:{lit:[],exp:['E6'],res:[]}},
+ {id:'C05',title:'因果闭环：rescue 实验验证',level:'因果',status:'假设',
+  figure:'F5',boundary:'rescue 须生理水平回补，过表达不替代',
+  summary:'因果闭环：rescue 实验验证',links:{lit:[],exp:['E8'],res:[]}},
+],
+lit:[
+ {id:'L01',title:'Gene X regulates signaling pathway',cite:'Smith et al., 2022, Nature',status:'已读',
+  question:'Gene X 的下游信号机制是什么？',citable:'Gene X 调节 Pathway Y（仅 pS6，pAKT-S473 非直接靶点）',
+  placement:['C05'],note:'机制锚点；引用时注意结论边界'},
+ {id:'L02',title:'Translation assay for measuring protein synthesis',cite:'Smith et al., 2020, Nat Immunol',status:'已读',
+  question:'如何流式量化基础蛋白合成速率？',citable:'translation assay 作为基础生物合成主终点的方法学支持',
+  placement:['C02'],note:'E2 的方法依据'},
+ {id:'L03',title:'Knockout model phenotype comparison paradigm',cite:'Smith et al., 2021, Science',status:'在读',
+  question:'如何论证某因子比同类因子「更有特异性」？',citable:'机制差异化定位 + 排除法的论证范式',
+  placement:['C04'],note:'论证骨架来源'},
+],
+exps:[
+ {id:'P0',code:'Phase 0',name:'技术校准（门/染色/剂量/荧光验收）',status:'进行中',start:'2026-08-06',end:'2026-08-08',
+  readouts:'单染参考、FMO、unmixing、translation assay 动态范围、pS6 固定延迟锁定',figure:'—',
+  claims:[],blocker:'',note:'冻结前 Go/No-Go 条件逐条过；卡住 E7 的抗体验证（Phase 0-2）'},
+ {id:'E1',code:'E1',name:'基础表型计数 + 纯度 + 活率',status:'未开始',start:'2026-08-09',end:'2026-08-11',
+  readouts:'T cell 绝对数/器官、活率、Annexin V',figure:'Fig.6A',
+  claims:['C01'],blocker:'',note:'计数微球；n≥3/组；固定 ZT2–4；同日交错 WT/KO'},
+ {id:'E2',code:'E2',name:'T0 静息三件套（pS6 + translation assay + Ki-67）',status:'未开始',start:'2026-08-09',end:'2026-08-11',
+  readouts:'pS6 MFI（信号层）、translation assay MFI（翻译层）、Ki-67−/2N（周期层）',figure:'Fig.6B–D',
+  claims:['C02'],blocker:'',note:'「深度」的核心读出；≥2 轴同方向才算多轴静息破坏'},
+ {id:'E3',code:'E3',name:'剂量曲线（激活读出）',status:'未开始',start:'2026-08-12',end:'2026-08-15',
+  readouts:'激活读出剂量曲线（4–6h），CD25/IL-2（18–24h）',figure:'Fig.6E–F',
+  claims:['C02'],blocker:'',note:'0–3 μg/mL 6–7 剂量；每鼠独立成曲线'},
+ {id:'E4',code:'E4',name:'CellTrace 首次分裂（近阈值 vs 饱和）',status:'未开始',start:'2026-08-24',end:'2026-09-04',
+  readouts:'division index（48–72h）',figure:'Fig.6G–H',
+  claims:['C03'],blocker:'',note:'4–6 周增强包；阈值左移的金标准功能读出'},
+ {id:'E5',code:'E5',name:'周期层正交验证 G0',status:'受阻',start:'2026-09-01',end:'2026-09-11',
+  readouts:'2N/low 比例',figure:'Fig.6B 增强',
+  claims:['C03'],blocker:'仪器无 UV 激光',note:'已改为 7-AAD 方案并入管3；两周包内不做'},
+ {id:'E6',code:'E6',name:'Disease Model A 跨模型对齐',status:'未开始',start:'2026-09-01',end:'2026-09-18',
+  readouts:'同 E1–E4 终点',figure:'Fig.6 + Fig.7 桥',
+  claims:['C04'],blocker:'',note:'完成后做 Go/Conditional Go/No-Go 判断'},
+ {id:'E7',code:'E7',name:'多 marker 并行比较',status:'受阻',start:'2026-09-01',end:'2026-09-25',
+  readouts:'按 marker 高/低分群比较静息深度',figure:'Fig.6I 或 Fig.3',
+  claims:[],blocker:'抗体需采购并过 Phase 0-2 验证',
+  note:'排除法的关键证据'},
+ {id:'E8',code:'E8',name:'rescue 初探',status:'未开始',start:'2026-09-07',end:'2026-09-25',
+  readouts:'抑制是否回补 KO 表型',figure:'Fig.7',
+  claims:['C05'],blocker:'',note:'机制锚点：因果闭环'},
+],
+results:[
+ {id:'R-001',title:'公共 scRNA：Disease Model A 中 T cell 群比例变化',level:'相关',status:'待核验',
+  figure:'F1 附图',conclusion:'T cell 群比例下降，与 C01 方向一致',
+  boundary:'若 E1 绝对数不变，此结果降级为「技术/组成线索」，正文须明确写',claims:['C03']},
+ {id:'R-002',title:'KO 模型 Gene X 下降（RNA + 蛋白）',level:'相关',status:'待核验',
+  figure:'F3',conclusion:'KO 模型复现 Gene X 下降',boundary:'附层级证据，不进主图结论',claims:['C03']},
+ {id:'R-003',title:'composite score 无一致差异（阴性结果）',level:'相关',status:'已核验',
+  figure:'F4 补充',conclusion:'基因集层面未见一致差异',
+  boundary:'科研诚信红线：报告主线时必须并列，禁止只挑有利基因集',claims:['C04']},
+],
+writings:[
+ {id:'W01',name:'Fig.6 第一批 panel 初稿（E1–E3 出图）',type:'论文 Figure',deadline:'2026-08-19',cur:0,total:6,unit:'个 panel',
+  claims:['C03','C04'],figure:'Fig.6A–F',note:'Fig.6A 绝对计数 / 6B–D 静息三件套 / 6E–F 剂量曲线'},
+ {id:'W02',name:'Fig.6 结果文字（多轴静息破坏 + 近阈值激活）',type:'论文章节',deadline:'2026-08-26',cur:0,total:1500,unit:'字',
+  claims:['C03','C04'],figure:'Fig.6',note:'claim 边界：≥2 轴同方向才写「多轴静息破坏」；禁止写「EC50 左移」除非曲线可识别+首次分裂支持'},
+ {id:'W03',name:'Gene X 静息实验方法学部分（Methods）',type:'论文章节',deadline:'2026-09-10',cur:0,total:2000,unit:'字',
+  claims:['C03','C04'],figure:'Methods',note:'Phase 0 锁定参数后写：固定延迟、translation assay 浓度时长、门控策略'},
+]};
+let DB;
+try{DB=JSON.parse(localStorage.getItem(LS_KEY))||null;}catch(e){DB=null;}
+if(!DB||!DB.claims){DB=JSON.parse(JSON.stringify(SEED));}
+if(!Array.isArray(DB.figures))DB.figures=[];
+FIGURE_MODULES.forEach(f=>{if(!DB.figures.some(x=>x.id===f.id))DB.figures.push(JSON.parse(JSON.stringify(f)));});
+DB.figures.sort((a,b)=>(a.number||0)-(b.number||0));
+if(!DB.writings){DB.writings=JSON.parse(JSON.stringify(SEED.writings));}
+save();
+/* 桥接：读取同域科研工作台（index.html）的写作任务；较新的 Figure 模块按 updated 合并 */
+function bridgeFromWorkbench(){
+  try{
+    const wb=JSON.parse(localStorage.getItem('workbench_v1'));
+    if(!wb)return 0;
+    let n=0;
+    (Array.isArray(wb.writings)?wb.writings:[]).forEach(w=>{
+      if(!w.name)return;
+      const exist=DB.writings.find(x=>x.name===w.name);
+      if(exist){exist.cur=w.cur;exist.total=w.total;exist.deadline=w.deadline;exist.note=w.note||exist.note;}
+      else{
+        let i=DB.writings.length+1;
+        while(DB.writings.some(x=>x.id==='W'+String(i).padStart(2,'0')))i++;
+        DB.writings.push({id:'W'+String(i).padStart(2,'0'),name:w.name,type:w.type||'论文章节',
+          deadline:w.deadline||'',cur:w.cur||0,total:w.total||100,unit:w.unit||'字',
+          claims:[],figure:'',note:(w.note||'')+'（来自科研工作台）'});
+        n++;
+      }
+    });
+    (Array.isArray(wb.figures)?wb.figures:[]).forEach(f=>{
+      if(!f||!f.id)return;
+      const i=DB.figures.findIndex(x=>x.id===f.id);
+      if(i<0){DB.figures.push(JSON.parse(JSON.stringify(f)));n++;return;}
+      if(String(f.updated||'')>String(DB.figures[i].updated||'')){
+        DB.figures[i]=Object.assign({},DB.figures[i],JSON.parse(JSON.stringify(f)));n++;
+      }
+    });
+    DB.figures.sort((a,b)=>(a.number||0)-(b.number||0));
+    if(n)save();
+    return n;
+  }catch(e){return 0;}
+}
+const bridged=bridgeFromWorkbench();
+function save(){localStorage.setItem(LS_KEY,JSON.stringify(DB));}
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',1800);}
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const short=(s,n)=>{s=String(s||'');return s.length>(n||18)?s.slice(0,n||18)+'…':s;};
+
+/* ============ 查找与状态 ============ */
+const findClaim=id=>DB.claims.find(c=>c.id===id);
+const findLit=id=>DB.lit.find(l=>l.id===id);
+const findExp=id=>DB.exps.find(e=>e.id===id);
+const findRes=id=>DB.results.find(r=>r.id===id);
+const LVL_C={'相关':'lvl-gray','推断':'lvl-blue','因果':'lvl-purple','机制':'lvl-amber'};
+const ST_C={'假设':'st-gray','部分支持':'st-amber','已证实':'st-green','写入正文':'st-blue',
+  '未读':'st-gray','在读':'st-amber','已读':'st-green','已引用':'st-blue',
+  '未开始':'st-gray','进行中':'st-amber','已完成':'st-green','受阻':'st-red',
+  '待核验':'st-amber','已核验':'st-green','已写入':'st-blue'};
+const FLOW={claim:['假设','部分支持','已证实','写入正文'],lit:['未读','在读','已读','已引用'],
+  exp:['未开始','进行中','已完成'],res:['待核验','已核验','已写入']};
+function lk(type,id,label){return `<span class="lk ${type}" onclick="event.stopPropagation();openDetail('${type}','${id}')">${esc(label||id)}</span>`;}
+
+/* ============ 缺口分析（「该做什么」引擎） ============ */
+function computeGaps(){
+  const g=[];
+  DB.claims.forEach(c=>{
+    const exps=c.links.exp.map(findExp).filter(Boolean);
+    const ress=c.links.res.map(findRes).filter(Boolean);
+    if(!exps.length)g.push({pri:1,html:`${lk('C',c.id)} 还没有关联实验——需要设计实验证明`});
+    exps.filter(e=>e.status==='受阻').forEach(e=>g.push({pri:0,html:`${lk('E',e.id)} ${esc(short(e.name,16))} <b style="color:var(--red)">受阻</b>：${esc(e.blocker||'待解除')}`}));
+    exps.filter(e=>e.status==='未开始').forEach(e=>g.push({pri:2,html:`${lk('E',e.id)} ${esc(short(e.name,16))} 未开始（${esc(e.start||'未定')} 启动）→ 支撑 ${lk('C',c.id)}`}));
+    if(!ress.length)g.push({pri:1,html:`${lk('C',c.id)} 暂无结果支撑——「${esc(short(c.title,16))}」目前只是 ${esc(c.status)}`});
+    ress.filter(r=>r.status==='待核验').forEach(r=>g.push({pri:2,html:`${lk('R',r.id)} 待核验：${esc(short(r.title,20))}`}));
+    c.links.lit.map(findLit).filter(l=>l&&l.status==='未读').forEach(l=>g.push({pri:3,html:`${lk('L',l.id)} 未读：${esc(short(l.title,22))}`}));
+  });
+  DB.figures.filter(f=>f.tone==='red'&&f.pending&&f.pending.length).forEach(f=>
+    g.push({pri:1,html:`${lk('F',f.id,'Fig.'+f.number)} <b style="color:var(--red)">高危模块</b>：${esc(short(f.pending[0],26))}`}));
+  DB.writings.forEach(w=>{
+    const dl=daysLeft(w.deadline);
+    if(dl!==null&&dl<=7&&w.cur<w.total)g.push({pri:0,html:`${lk('W',w.id)} ${esc(short(w.name,18))} <b style="color:var(--red)">${dl>=0?'剩 '+dl+' 天':'已逾期'}</b>（${w.cur}/${w.total} ${esc(w.unit)}）`});
+  });
+  DB.claims.filter(c=>c.status==='已证实'||c.status==='部分支持').forEach(c=>{
+    if(!DB.writings.some(w=>(w.claims||[]).includes(c.id)))
+      g.push({pri:2,html:`${lk('C',c.id)} 已${c.status}但无写作任务挂载——该安排写进正文了`});
+  });
+  return g.sort((a,b)=>a.pri-b.pri);
+}
+
+/* ============ 路由与视图 ============ */
+const VIEWS=[
+ {id:'dash',icon:'◎',label:'总览 · 该做什么'},
+ {id:'claims',icon:'C',label:'论文逻辑点'},
+ {id:'lit',icon:'L',label:'文献知识库'},
+ {id:'exps',icon:'E',label:'实验证明'},
+ {id:'results',icon:'R',label:'结果分析'},
+ {id:'writing',icon:'W',label:'写作中心'},
+ {id:'graph',icon:'⌘',label:'关联图'},
+];
+let curView='dash',filter='全部',graphFocus='C04';
+function badge(v){
+  if(v==='claims')return DB.claims.filter(c=>c.status==='假设').length||'';
+  if(v==='exps')return DB.exps.filter(e=>e.status==='受阻').length||'';
+  if(v==='results')return DB.results.filter(r=>r.status==='待核验').length||'';
+  if(v==='lit')return DB.lit.filter(l=>l.status==='未读').length||'';
+  if(v==='writing')return DB.writings.filter(w=>w.cur<w.total).length||'';
+  return '';
+}
+function renderNav(){
+  document.getElementById('nav').innerHTML=VIEWS.map(v=>
+    `<a class="${curView===v.id?'active':''}" onclick="go('${v.id}')"><span style="width:18px;text-align:center;font-weight:700;color:${v.id==='claims'?'var(--c-claim)':v.id==='lit'?'var(--c-lit)':v.id==='exps'?'var(--c-exp)':v.id==='results'?'var(--c-res)':'inherit'}">${v.icon}</span>${v.label}${badge(v.id)?`<span class="badge">${badge(v.id)}</span>`:''}</a>`).join('');
+}
+function go(v){curView=v;filter='全部';render();document.getElementById('side').classList.remove('show');}
+function setFilter(f){filter=f;render();}
+
+function render(){
+  renderNav();
+  const el=document.getElementById('view');
+  el.innerHTML=({dash:vDash,claims:vClaims,lit:vLit,exps:vExps,results:vResults,writing:vWriting,graph:vGraph}[curView])();
+}
+
+/* ---- 总览 ---- */
+function vDash(){
+  const gaps=computeGaps();
+  const mainline='Disease Model A 暴露 T cell 静息层级失守 → Gene X-associated program 受损 → activation threshold 与 Pathway Y/T cell subset competence 偏转 → 表型异常';
+  const done=c=>c.status==='已证实'||c.status==='写入正文';
+  return `
+  <h1 class="view-title">总览 · 今天该做什么</h1>
+  <div class="view-sub">缺口由 claim 自动生成：缺实验、缺结果、受阻、未读文献，一目了然</div>
+  <div class="card">
+    <h3>一句话主线</h3>
+    <div style="font-size:14px;line-height:1.8;">${esc(mainline)}</div>
+    <div class="ft" style="margin-top:8px;">${DB.claims.map(c=>lk('C',c.id)).join('')}</div>
+  </div>
+  <div class="stats">
+    <div class="stat"><div class="n">${DB.claims.length}</div><div class="l">逻辑点（${DB.claims.filter(done).length} 已证实）</div></div>
+    <div class="stat"><div class="n">${DB.lit.length}</div><div class="l">文献（${DB.lit.filter(l=>l.status==='未读').length} 未读）</div></div>
+    <div class="stat"><div class="n">${DB.exps.length}</div><div class="l">实验（${DB.exps.filter(e=>e.status==='受阻').length} 受阻）</div></div>
+    <div class="stat"><div class="n">${DB.results.length}</div><div class="l">结果（${DB.results.filter(r=>r.status==='待核验').length} 待核验）</div></div>
+  </div>
+  <div class="card">
+    <h3>缺口清单（按优先级，${gaps.length} 项）</h3>
+    ${gaps.length?gaps.map(g=>`<div class="gap-item"><span style="color:var(--muted)">▸</span><span>${g.html}</span></div>`).join(''):'<div class="empty">没有缺口——每条 claim 都有实验和结果支撑</div>'}
+  </div>
+  <div class="card">
+    <h3>Figure 1–8 当前状态</h3>
+    <div class="figure-overview">${DB.figures.map(f=>`<div class="fo-item" style="cursor:pointer;" onclick="openDetail('F','${f.id}')">
+      <div class="row"><span class="lk F">Figure ${f.number}</span><span class="tag st-${esc(f.tone||'gray')}">${esc(f.status)}</span></div>
+      <div class="fo-title">${esc(f.title)}</div>
+      <div class="fo-gap">下一缺口：${esc((f.pending&&f.pending[0])||'暂无')}</div>
+    </div>`).join('')}</div>
+  </div>`;
+}
+
+/* ---- 逻辑点 ---- */
+function vClaims(){
+  const sts=['全部','假设','部分支持','已证实','写入正文'];
+  const list=DB.claims.filter(c=>filter==='全部'||c.status===filter);
+  return `
+  <div class="row"><h1 class="view-title" style="flex:1;">论文逻辑点</h1><button class="btn" onclick="openForm('claim')">+ 新 claim</button></div>
+  <div class="view-sub">每条 claim 带证据等级与结论边界；点击卡片看挂载的文献 / 实验 / 结果</div>
+  <div class="chips">${sts.map(s=>`<span class="chip ${filter===s?'on':''}" onclick="setFilter('${s}')">${s}</span>`).join('')}</div>
+  ${list.map(c=>`
+  <div class="item-card" onclick="openDetail('C','${c.id}')">
+    <div class="hd"><span class="lk C">${c.id}</span><span class="tt">${esc(c.title)}</span></div>
+    <div class="ft">
+      <span class="tag ${LVL_C[c.level]}">${c.level}</span><span class="tag ${ST_C[c.status]}">${c.status}</span>
+      <span class="lk F" onclick="event.stopPropagation()">${esc(c.figure)}</span>
+    </div>
+    <div class="bd">⚑ 边界：${esc(c.boundary)}</div>
+    <div class="ft">
+      ${c.links.lit.map(id=>lk('L',id)).join('')}${c.links.exp.map(id=>lk('E',id)).join('')}${c.links.res.map(id=>lk('R',id)).join('')}
+      ${!c.links.exp.length?'<span class="tag st-red">缺实验</span>':''}${!c.links.res.length?'<span class="tag st-amber">缺结果</span>':''}
+    </div>
+  </div>`).join('')||'<div class="empty">没有匹配的 claim</div>'}`;
+}
+
+/* ---- 文献 ---- */
+function vLit(){
+  const sts=['全部','未读','在读','已读','已引用'];
+  const list=DB.lit.filter(l=>filter==='全部'||l.status===filter);
+  return `
+  <div class="row"><h1 class="view-title" style="flex:1;">文献知识库</h1><button class="btn" onclick="openForm('lit')">+ 新文献</button></div>
+  <div class="view-sub">状态机：未读 → 在读 → 已读 → 已引用；「挂载位置」直接指向 claim</div>
+  <div class="chips">${sts.map(s=>`<span class="chip ${filter===s?'on':''}" onclick="setFilter('${s}')">${s}</span>`).join('')}</div>
+  ${list.map(l=>`
+  <div class="item-card" onclick="openDetail('L','${l.id}')">
+    <div class="hd"><span class="lk L">${l.id}</span><span class="tt">${esc(l.title)}</span></div>
+    <div class="bd">${esc(l.cite)} · <span class="tag ${ST_C[l.status]}">${l.status}</span></div>
+    <div class="bd">可引用结论：${esc(l.citable)}</div>
+    <div class="ft">挂载：${l.placement.map(id=>lk('C',id)).join('')||'<span class="muted">未挂载</span>'}</div>
+  </div>`).join('')||'<div class="empty">没有匹配的文献</div>'}`;
+}
+
+/* ---- 实验 ---- */
+function vExps(){
+  const sts=['全部','进行中','未开始','受阻','已完成'];
+  const list=DB.exps.filter(e=>filter==='全部'||e.status===filter);
+  return `
+  <div class="row"><h1 class="view-title" style="flex:1;">实验证明</h1><button class="btn" onclick="openForm('exp')">+ 新实验</button></div>
+  <div class="view-sub">每个实验回答「为哪条 claim 提供证据」；受阻项自动进入总览缺口清单</div>
+  <div class="chips">${sts.map(s=>`<span class="chip ${filter===s?'on':''}" onclick="setFilter('${s}')">${s}</span>`).join('')}</div>
+  ${list.map(e=>`
+  <div class="item-card" onclick="openDetail('E','${e.id}')">
+    <div class="hd"><span class="lk E">${e.id}</span><span class="tt">${esc(e.name)}</span>
+      <span class="tag ${ST_C[e.status]}">${e.status}</span></div>
+    <div class="bd">${esc(e.start||'')} ~ ${esc(e.end||'')} · 读出：${esc(e.readouts)}</div>
+    ${e.blocker?`<div class="bd" style="color:var(--red)">⚠ 阻塞：${esc(e.blocker)}</div>`:''}
+    <div class="ft">
+      <span class="lk F" onclick="event.stopPropagation()">${esc(e.figure)}</span>
+      ${e.claims.map(id=>lk('C',id)).join('')||'<span class="tag st-gray">QC / 不挂 claim</span>'}
+    </div>
+  </div>`).join('')||'<div class="empty">没有匹配的实验</div>'}`;
+}
+
+/* ---- 结果 ---- */
+function vResults(){
+  const sts=['全部','待核验','已核验','已写入'];
+  const list=DB.results.filter(r=>filter==='全部'||r.status===filter);
+  return `
+  <div class="row"><h1 class="view-title" style="flex:1;">结果分析</h1><button class="btn" onclick="openForm('res')">+ 新结果</button></div>
+  <div class="view-sub">结果必须核验后才能进正文；阴性结果同样挂载 claim（诚信红线）</div>
+  <div class="chips">${sts.map(s=>`<span class="chip ${filter===s?'on':''}" onclick="setFilter('${s}')">${s}</span>`).join('')}</div>
+  ${list.map(r=>`
+  <div class="item-card" onclick="openDetail('R','${r.id}')">
+    <div class="hd"><span class="lk R">${r.id}</span><span class="tt">${esc(r.title)}</span></div>
+    <div class="ft"><span class="tag ${LVL_C[r.level]}">${r.level}</span><span class="tag ${ST_C[r.status]}">${r.status}</span>
+      <span class="lk F" onclick="event.stopPropagation()">${esc(r.figure)}</span></div>
+    <div class="bd">${esc(r.conclusion)}</div>
+    <div class="ft">${r.claims.map(id=>lk('C',id)).join('')}</div>
+  </div>`).join('')||'<div class="empty">没有匹配的结果</div>'}`;
+}
+
+/* ---- 写作中心（桥接科研工作台 + 挂载 claim） ---- */
+function daysLeft(d){if(!d)return null;const t=new Date(d+'T23:59:59');return Math.ceil((t-Date.now())/86400000);}
+function vWriting(){
+  const list=[...DB.writings].sort((a,b)=>(a.deadline||'9999').localeCompare(b.deadline||'9999'));
+  const totalPct=DB.writings.length?Math.round(DB.writings.reduce((s,w)=>s+Math.min(w.cur/w.total,1),0)/DB.writings.length*100):0;
+  const figs=[...DB.figures].sort((a,b)=>(a.number||0)-(b.number||0));
+  const figureList=(items,empty)=>items&&items.length?`<ul class="figure-list">${items.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:`<div class="muted">${esc(empty||'—')}</div>`;
+  return `
+  <div class="row"><h1 class="view-title" style="flex:1;">写作中心</h1><button class="btn ghost" onclick="openForm('figure')">+ Figure</button><button class="btn" onclick="openForm('write')">+ 新写作任务</button></div>
+  <div class="view-sub">Figure 1–8 为当前冻结文章主线；每个模块按“X-A 结论 / 实验 / 已完成 / 待补充”维护，计划与结果严格分开</div>
+  <div class="stats">
+    <div class="stat"><div class="n">${figs.length}</div><div class="l">主图模块</div></div>
+    <div class="stat"><div class="n">${figs.filter(f=>f.completed&&f.completed.length).length}</div><div class="l">已有完成项</div></div>
+    <div class="stat"><div class="n">${figs.filter(f=>f.pending&&f.pending.length).length}</div><div class="l">仍有缺口</div></div>
+    <div class="stat"><div class="n">${figs.filter(f=>String(f.status).includes('最高优先')).length}</div><div class="l">最高优先</div></div>
+  </div>
+  <div class="figure-grid">${figs.map(f=>`
+    <section class="figure-module" data-figure-module="${esc(f.id)}" style="cursor:pointer;" onclick="openDetail('F','${f.id}')">
+      <div class="fm-head"><div class="fm-no">Fig.${f.number}</div><div class="fm-title">${esc(f.title)}
+        <div class="fm-updated">证据口径更新：${esc(f.updated||'未记录')}</div></div></div>
+      <div class="row"><span class="tag st-${esc(f.tone||'gray')}">${esc(f.status)}</span><span class="lk F">${esc(f.code)}</span></div>
+      <div class="figure-section"><div class="fs-label">${esc(f.code)} 结论</div><div class="fs-text">${esc(f.conclusion)}</div></div>
+      <div class="figure-section"><div class="fs-label">${esc(f.code)} 实验</div><div class="fs-text">${esc(f.experiment)}</div></div>
+      <div class="figure-section done"><div class="fs-label">已完成</div>${figureList(f.completed,'尚无可验收完成项')}</div>
+      <div class="figure-section pending"><div class="fs-label">待补充</div>${figureList(f.pending,'本模块已闭环')}</div>
+      <div class="figure-section boundary"><div class="fs-label">写作边界</div><div class="fs-text">${esc(f.boundary)}</div></div>
+    </section>`).join('')}</div>
+  <h2 style="font-size:16px;margin:22px 0 4px;">其他写作任务</h2>
+  <div class="view-sub">保留原有 claim 挂载、截止日期和科研工作台桥接任务</div>
+  <div class="card"><h3>整体进度 ${totalPct}%</h3><div class="prog"><div style="width:${totalPct}%"></div></div></div>
+  ${list.map(w=>{
+    const dl=daysLeft(w.deadline);
+    const urgent=dl!==null&&dl<=7&&w.cur<w.total;
+    const pct=Math.round(Math.min(w.cur/w.total,1)*100);
+    return `
+  <div class="item-card" onclick="openDetail('W','${w.id}')">
+    <div class="hd"><span class="lk W" style="background:#fbeaf0;color:var(--c-fig)">${w.id}</span><span class="tt">${esc(w.name)}</span>
+      <span class="tag ${w.type==='论文 Figure'?'lvl-purple':'lvl-blue'}">${esc(w.type)}</span></div>
+    <div class="bd">截止 ${esc(w.deadline||'未定')}${dl!==null?` · <b style="color:${urgent?'var(--red)':'var(--muted)'}">${dl>=0?'剩 '+dl+' 天':'已逾期 '+(-dl)+' 天'}</b>`:''} · ${w.cur}/${w.total} ${esc(w.unit)}</div>
+    <div class="prog"><div style="width:${pct}%${urgent?';background:var(--red)':''}"></div></div>
+    <div class="ft">${w.claims.map(id=>lk('C',id)).join('')}${w.figure?`<span class="lk F" onclick="event.stopPropagation()">${esc(w.figure)}</span>`:''}</div>
+  </div>`;}).join('')||'<div class="empty">暂无写作任务</div>'}`;
+}
+
+/* ---- 关联图（以选中 claim 为中心的星型图） ---- */
+function vGraph(){
+  const c=findClaim(graphFocus)||DB.claims[0];
+  const nodes=[{t:'C',id:c.id,label:c.id}];
+  c.links.lit.forEach(id=>nodes.push({t:'L',id,label:id}));
+  c.links.exp.forEach(id=>nodes.push({t:'E',id,label:id}));
+  c.links.res.forEach(id=>nodes.push({t:'R',id,label:id}));
+  nodes.push({t:'F',id:c.figure,label:short(c.figure,10)});
+  const W=620,H=440,cx=W/2,cy=H/2,R=165;
+  const sats=nodes.slice(1);
+  const pos=sats.map((n,i)=>{const a=-Math.PI/2+i*2*Math.PI/sats.length;
+    return {n,x:cx+R*Math.cos(a),y:cy+R*Math.sin(a)*0.82};});
+  const fill={C:'#6c5ce7',L:'#4a90e2',E:'#2fbf8f',R:'#f5a623',F:'#d4537e'};
+  return `
+  <h1 class="view-title">关联图</h1>
+  <div class="view-sub">以 claim 为中心：文献(L) / 实验(E) / 结果(R) / 图(F) 全挂在网上；点节点查看详情</div>
+  <div class="chips">${DB.claims.map(x=>`<span class="chip ${graphFocus===x.id?'on':''}" onclick="graphFocus='${x.id}';render()">${x.id}</span>`).join('')}</div>
+  <div class="card" style="overflow-x:auto;">
+  <svg viewBox="0 0 ${W} ${H}" style="width:100%;min-width:480px;">
+    ${pos.map(p=>`<line x1="${cx}" y1="${cy}" x2="${p.x}" y2="${p.y}" stroke="var(--border)" stroke-width="1.5"/>`).join('')}
+    ${pos.map(p=>`<g class="graph-node" onclick="openDetail('${p.n.t}','${p.n.id}')">
+      <circle cx="${p.x}" cy="${p.y}" r="26" fill="${fill[p.n.t]}" opacity="0.14"/>
+      <circle cx="${p.x}" cy="${p.y}" r="26" fill="none" stroke="${fill[p.n.t]}" stroke-width="1.5"/>
+      <text x="${p.x}" y="${p.y+4}" text-anchor="middle" font-size="11" font-weight="700" fill="${fill[p.n.t]}">${esc(p.n.label)}</text></g>`).join('')}
+    <g class="graph-node" onclick="openDetail('C','${c.id}')">
+      <circle cx="${cx}" cy="${cy}" r="40" fill="${fill.C}"/>
+      <text x="${cx}" y="${cy-2}" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">${c.id}</text>
+      <text x="${cx}" y="${cy+13}" text-anchor="middle" font-size="9" fill="#fff">${esc(c.status)}</text>
+    </g>
+  </svg>
+  </div>
+  <div class="card"><h3>${c.id} · ${esc(c.title)}</h3>
+    <div class="d-kv"><b>证据等级：</b>${c.level} ｜ <b>状态：</b>${c.status} ｜ <b>图：</b>${esc(c.figure)}</div>
+    <div class="d-kv" style="margin-top:6px;"><b>边界：</b>${esc(c.boundary)}</div>
+  </div>`;
+}
+
+/* ============ 详情抽屉 ============ */
+function openDetail(type,id){
+  let html='';
+  if(type==='C'){const c=findClaim(id);if(!c)return;
+    html=`<h2><span class="lk C">${c.id}</span> ${esc(c.title)}</h2>
+    <div class="row"><span class="tag ${LVL_C[c.level]}">${c.level}</span><span class="tag ${ST_C[c.status]}">${c.status}</span>
+    <span class="lk F">${esc(c.figure)}</span><span class="spacer"></span>
+    <button class="btn plain" onclick="startEdit('C','${c.id}')">编辑</button>
+    <button class="btn ghost" onclick="advance('C','${c.id}')">推进状态 →</button></div>
+    <div class="d-sec"><div class="sl">说明</div><div class="d-kv">${esc(c.summary)}</div></div>
+    <div class="d-sec"><div class="sl">结论边界（写作红线）</div><div class="d-kv">${esc(c.boundary)}</div></div>
+    <div class="d-sec"><div class="sl">支撑文献</div>${c.links.lit.map(x=>{const l=findLit(x);return l?`<div class="d-kv">${lk('L',l.id)} ${esc(short(l.title,30))} <span class="tag ${ST_C[l.status]}">${l.status}</span></div>`:'';}).join('')||'<div class="muted">无</div>'}</div>
+    <div class="d-sec"><div class="sl">实验证明</div>${c.links.exp.map(x=>{const e=findExp(x);return e?`<div class="d-kv">${lk('E',e.id)} ${esc(short(e.name,26))} <span class="tag ${ST_C[e.status]}">${e.status}</span></div>`:'';}).join('')||'<div class="muted" style="color:var(--red)">⚠ 缺实验设计</div>'}</div>
+    <div class="d-sec"><div class="sl">已有结果</div>${c.links.res.map(x=>{const r=findRes(x);return r?`<div class="d-kv">${lk('R',r.id)} ${esc(short(r.title,28))} <span class="tag ${ST_C[r.status]}">${r.status}</span></div>`:'';}).join('')||'<div class="muted" style="color:var(--amber)">⚠ 暂无结果</div>'}</div>
+    <div class="d-sec"><div class="sl">写作任务</div>${DB.writings.filter(w=>(w.claims||[]).includes(c.id)).map(w=>`<div class="d-kv">${lk('W',w.id)} ${esc(short(w.name,26))} <span class="muted">${Math.round(Math.min(w.cur/w.total,1)*100)}%</span></div>`).join('')||'<div class="muted">未挂载写作任务</div>'}</div>`;
+  }else if(type==='L'){const l=findLit(id);if(!l)return;
+    html=`<h2><span class="lk L">${l.id}</span> ${esc(l.title)}</h2>
+    <div class="row"><span class="tag ${ST_C[l.status]}">${l.status}</span><span class="spacer"></span>
+    <button class="btn plain" onclick="startEdit('L','${l.id}')">编辑</button>
+    <button class="btn ghost" onclick="advance('L','${l.id}')">推进状态 →</button></div>
+    <div class="d-sec"><div class="sl">引用</div><div class="d-kv">${esc(l.cite)}</div></div>
+    <div class="d-sec"><div class="sl">核心问题</div><div class="d-kv">${esc(l.question)}</div></div>
+    <div class="d-sec"><div class="sl">可引用结论</div><div class="d-kv">${esc(l.citable)}</div></div>
+    <div class="d-sec"><div class="sl">挂载位置</div>${l.placement.map(x=>lk('C',x)).join('')||'<div class="muted">未挂载</div>'}</div>
+    <div class="d-sec"><div class="sl">备注</div><div class="d-kv">${esc(l.note)}</div></div>`;
+  }else if(type==='E'){const e=findExp(id);if(!e)return;
+    html=`<h2><span class="lk E">${e.id}</span> ${esc(e.name)}</h2>
+    <div class="row"><span class="tag ${ST_C[e.status]}">${e.status}</span><span class="lk F">${esc(e.figure)}</span><span class="spacer"></span>
+    <button class="btn plain" onclick="startEdit('E','${e.id}')">编辑</button>
+    <button class="btn ghost" onclick="advance('E','${e.id}')">推进状态 →</button></div>
+    <div class="d-sec"><div class="sl">时间窗</div><div class="d-kv">${esc(e.start)} ~ ${esc(e.end)}</div></div>
+    <div class="d-sec"><div class="sl">读出</div><div class="d-kv">${esc(e.readouts)}</div></div>
+    ${e.blocker?`<div class="d-sec"><div class="sl">阻塞</div><div class="d-kv" style="color:var(--red)">${esc(e.blocker)}</div></div>`:''}
+    <div class="d-sec"><div class="sl">服务的 claim</div>${e.claims.map(x=>lk('C',x)).join('')||'<div class="muted">QC / 不挂 claim</div>'}</div>
+    <div class="d-sec"><div class="sl">备注</div><div class="d-kv">${esc(e.note)}</div></div>`;
+  }else if(type==='R'){const r=findRes(id);if(!r)return;
+    html=`<h2><span class="lk R">${r.id}</span> ${esc(r.title)}</h2>
+    <div class="row"><span class="tag ${LVL_C[r.level]}">${r.level}</span><span class="tag ${ST_C[r.status]}">${r.status}</span>
+    <span class="lk F">${esc(r.figure)}</span><span class="spacer"></span>
+    <button class="btn plain" onclick="startEdit('R','${r.id}')">编辑</button>
+    <button class="btn ghost" onclick="advance('R','${r.id}')">推进状态 →</button></div>
+    <div class="d-sec"><div class="sl">结论</div><div class="d-kv">${esc(r.conclusion)}</div></div>
+    <div class="d-sec"><div class="sl">结论边界</div><div class="d-kv">${esc(r.boundary)}</div></div>
+    <div class="d-sec"><div class="sl">支撑的 claim</div>${r.claims.map(x=>lk('C',x)).join('')}</div>`;
+  }else if(type==='W'){const w=DB.writings.find(x=>x.id===id);if(!w)return;
+    const dl=daysLeft(w.deadline);const pct=Math.round(Math.min(w.cur/w.total,1)*100);
+    html=`<h2><span class="lk W" style="background:#fbeaf0;color:var(--c-fig)">${w.id}</span> ${esc(w.name)}</h2>
+    <div class="row"><span class="tag ${w.type==='论文 Figure'?'lvl-purple':'lvl-blue'}">${esc(w.type)}</span>
+    <span class="tag ${dl!==null&&dl<=7&&w.cur<w.total?'st-red':'st-gray'}">${esc(w.deadline||'无截止')}${dl!==null?`（${dl>=0?'剩 '+dl+' 天':'已逾期'}）`:''}</span>
+    <span class="spacer"></span><button class="btn plain" onclick="startEdit('W','${w.id}')">编辑</button></div>
+    <div class="d-sec"><div class="sl">进度</div><div class="d-kv">${w.cur} / ${w.total} ${esc(w.unit)}（${pct}%）</div>
+    <div class="prog"><div style="width:${pct}%"></div></div>
+    <div class="row" style="margin-top:8px;"><button class="btn ghost" onclick="bumpWrite('${w.id}',1)">+1 ${esc(w.unit)}</button>
+    <button class="btn ghost" onclick="bumpWrite('${w.id}',5)">+5</button>
+    <button class="btn plain" onclick="bumpWrite('${w.id}',${w.total})">标记完成</button></div></div>
+    <div class="d-sec"><div class="sl">服务的 claim</div>${(w.claims||[]).map(x=>lk('C',x)).join('')||'<div class="muted">未挂载</div>'}</div>
+    <div class="d-sec"><div class="sl">对应图</div><div class="d-kv">${esc(w.figure||'—')}</div></div>
+    <div class="d-sec"><div class="sl">写作边界 / 备注</div><div class="d-kv">${esc(w.note||'—')}</div></div>`;
+  }else if(type==='F'){
+    const f=(DB.figures||[]).find(x=>x.id===id);
+    if(f){
+      const relClaims=DB.claims.filter(c=>c.figure&&(c.figure.includes('F'+f.number)||c.figure.includes('Fig.'+f.number)));
+      const relW=DB.writings.filter(w=>w.figure&&(w.figure.includes('Fig.'+f.number)||w.figure.includes('F'+f.number)));
+      html=`<h2><span class="lk F">Figure ${f.number}</span> ${esc(f.title)}</h2>
+      <div class="row"><span class="tag st-${esc(f.tone||'gray')}">${esc(f.status)}</span><span class="tag st-gray">${esc(f.code)}</span><span class="muted">口径更新：${esc(f.updated||'—')}</span><span class="spacer"></span><button class="btn plain" onclick="startEdit('F','${f.id}')">编辑</button></div>
+      <div class="d-sec"><div class="sl">${esc(f.code)} 结论</div><div class="d-kv">${esc(f.conclusion)}</div></div>
+      <div class="d-sec"><div class="sl">${esc(f.code)} 实验</div><div class="d-kv">${esc(f.experiment)}</div></div>
+      <div class="d-sec"><div class="sl">已完成</div>${(f.completed||[]).map(x=>`<div class="d-kv">✓ ${esc(x)}</div>`).join('')||'<div class="muted">—</div>'}</div>
+      <div class="d-sec"><div class="sl">待补充</div>${(f.pending||[]).map(x=>`<div class="d-kv">▸ ${esc(x)}</div>`).join('')||'<div class="muted">已闭环</div>'}</div>
+      <div class="d-sec"><div class="sl">写作边界</div><div class="d-kv" style="color:var(--red)">${esc(f.boundary)}</div></div>
+      <div class="d-sec"><div class="sl">关联 claim</div>${relClaims.map(c=>`<div class="d-kv">${lk('C',c.id)} ${esc(short(c.title,24))}</div>`).join('')||'<div class="muted">—</div>'}</div>
+      <div class="d-sec"><div class="sl">关联写作任务</div>${relW.map(w=>`<div class="d-kv">${lk('W',w.id)} ${esc(short(w.name,22))}</div>`).join('')||'<div class="muted">—</div>'}</div>`;
+    }else{
+      html=`<h2><span class="lk F">${esc(id)}</span></h2>
+      <div class="d-sec"><div class="sl">挂载此图的 claim</div>${DB.claims.filter(c=>c.figure.includes(id)||id.includes(c.figure)).map(c=>`<div class="d-kv">${lk('C',c.id)} ${esc(short(c.title,26))}</div>`).join('')||'<div class="muted">—</div>'}</div>`;
+    }
+  }
+  document.getElementById('drawer').innerHTML=html+`<div style="margin-top:24px;"><button class="btn plain" onclick="closeDrawer()">关闭</button></div>`;
+  document.getElementById('drawer').classList.add('show');
+  document.getElementById('ovl').classList.add('show');
+}
+function closeDrawer(){document.getElementById('drawer').classList.remove('show');document.getElementById('ovl').classList.remove('show');}
+function advance(type,id){
+  const map={C:['claims','claim'],L:['lit','lit'],E:['exps','exp'],R:['results','res']};
+  const [coll,fl]=map[type];
+  const it=DB[coll].find(x=>x.id===id);if(!it)return;
+  const flow=FLOW[fl];let i=flow.indexOf(it.status);
+  it.status=flow[Math.min(i+1,flow.length-1)];
+  save();render();openDetail(type,id);toast(`${id} → ${it.status}`);
+}
+
+function bumpWrite(id,n){
+  const w=DB.writings.find(x=>x.id===id);if(!w)return;
+  w.cur=Math.min(w.cur+n,w.total);save();render();openDetail('W',id);
+  toast(w.id+' 进度 '+w.cur+'/'+w.total);
+}
+
+/* ============ 新增表单 ============ */
+function ids(s){return (s||'').split(/[,，]/).map(x=>x.trim()).filter(Boolean);}
+function lines(s){return (s||'').split('\n').map(x=>x.trim()).filter(Boolean);}
+function nextId(prefix,arr){let n=arr.length+1;while(arr.some(x=>x.id===prefix+String(n).padStart(2,'0')))n++;return prefix+String(n).padStart(2,'0');}
+function nextResId(){let n=DB.results.length+1;while(DB.results.some(x=>x.id==='R-'+String(n).padStart(3,'0')))n++;return 'R-'+String(n).padStart(3,'0');}
+function nextWId(){let i=DB.writings.length+1;while(DB.writings.some(x=>x.id==='W'+String(i).padStart(2,'0')))i++;return 'W'+String(i).padStart(2,'0');}
+function today(){return new Date().toISOString().slice(0,10);}
+const FORMS={
+ claim:{title:'逻辑点',coll:'claims',
+  fields:[['title','标题'],['level','证据等级','sel',['相关','推断','因果','机制']],['status','状态','sel',['假设','部分支持','已证实','写入正文']],['figure','对应图'],['summary','说明','ta'],['boundary','结论边界','ta'],['links_lit','关联文献 L（逗号分隔）'],['links_exp','关联实验 E（逗号分隔）'],['links_res','关联结果 R（逗号分隔）']],
+  make:f=>({id:nextId('C',DB.claims),title:f.title,level:f.level,status:f.status,figure:f.figure||'待定',
+    summary:f.summary||'',boundary:f.boundary||'',
+    links:{lit:ids(f.links_lit),exp:ids(f.links_exp),res:ids(f.links_res)}}),
+  fill:c=>({title:c.title,level:c.level,status:c.status,figure:c.figure,summary:c.summary,boundary:c.boundary,
+    links_lit:c.links.lit.join(', '),links_exp:c.links.exp.join(', '),links_res:c.links.res.join(', ')})},
+ lit:{title:'文献',coll:'lit',
+  fields:[['title','标题'],['cite','引用（作者, 年, 刊）'],['status','状态','sel',['未读','在读','已读','已引用']],['question','核心问题'],['citable','可引用结论','ta'],['placement','挂载 claim（逗号分隔）'],['note','备注','ta']],
+  make:f=>({id:nextId('L',DB.lit),title:f.title,cite:f.cite,status:f.status,question:f.question,citable:f.citable,
+    placement:ids(f.placement),note:f.note||''}),
+  fill:l=>({title:l.title,cite:l.cite,status:l.status,question:l.question,citable:l.citable,
+    placement:(l.placement||[]).join(', '),note:l.note})},
+ exp:{title:'实验',coll:'exps',
+  fields:[['name','名称'],['status','状态','sel',['未开始','进行中','已完成','受阻']],['start','开始日期'],['end','结束日期'],['readouts','读出','ta'],['figure','对应图'],['claims','服务 claim（逗号分隔）'],['blocker','阻塞（可空）'],['note','备注','ta']],
+  make:f=>({id:nextId('E',DB.exps),code:'',name:f.name,status:f.status,start:f.start,end:f.end,
+    readouts:f.readouts,figure:f.figure||'待定',claims:ids(f.claims),blocker:f.blocker||'',note:f.note||''}),
+  fill:e=>({name:e.name,status:e.status,start:e.start,end:e.end,readouts:e.readouts,figure:e.figure,
+    claims:(e.claims||[]).join(', '),blocker:e.blocker,note:e.note})},
+ res:{title:'结果',coll:'results',
+  fields:[['title','标题'],['level','证据等级','sel',['相关','推断','因果','机制']],['status','状态','sel',['待核验','已核验','已写入']],['figure','对应图'],['conclusion','结论','ta'],['boundary','结论边界','ta'],['claims','支撑 claim（逗号分隔）']],
+  make:f=>({id:nextResId(),title:f.title,level:f.level,status:f.status,figure:f.figure||'待定',
+    conclusion:f.conclusion,boundary:f.boundary,claims:ids(f.claims)}),
+  fill:r=>({title:r.title,level:r.level,status:r.status,figure:r.figure,conclusion:r.conclusion,
+    boundary:r.boundary,claims:(r.claims||[]).join(', ')})},
+ write:{title:'写作任务',coll:'writings',
+  fields:[['name','名称'],['type','类型','sel',['论文章节','论文 Figure','投稿材料','其他']],['deadline','截止日期（YYYY-MM-DD）'],['cur','已完成量'],['total','目标量'],['unit','单位（字/个 panel…）'],['figure','对应图'],['claims','服务 claim（逗号分隔）'],['note','写作边界/备注','ta']],
+  make:f=>({id:nextWId(),name:f.name,type:f.type,deadline:f.deadline,cur:parseInt(f.cur)||0,
+    total:parseInt(f.total)||100,unit:f.unit||'字',figure:f.figure||'',claims:ids(f.claims),note:f.note||''}),
+  fill:w=>({name:w.name,type:w.type,deadline:w.deadline,cur:w.cur,total:w.total,unit:w.unit,figure:w.figure,
+    claims:(w.claims||[]).join(', '),note:w.note})},
+ figure:{title:'Figure 模块',coll:'figures',
+  fields:[['number','图序号（数字）'],['code','编号（如 6-A）'],['title','标题'],['status','状态'],['tone','风险色','sel',['green','amber','red','blue','gray']],['updated','口径更新日期'],['conclusion','结论','ta'],['experiment','实验','ta'],['completed','已完成（每行一条）','ta'],['pending','待补充（每行一条）','ta'],['boundary','写作边界','ta']],
+  make:f=>({id:'F'+(parseInt(f.number)||DB.figures.length+1),number:parseInt(f.number)||0,code:f.code||'',
+    title:f.title,status:f.status||'待核验',tone:f.tone||'amber',updated:f.updated||today(),
+    conclusion:f.conclusion||'',experiment:f.experiment||'',
+    completed:lines(f.completed),pending:lines(f.pending),boundary:f.boundary||''}),
+  fill:g=>({number:g.number,code:g.code,title:g.title,status:g.status,tone:g.tone,updated:g.updated,
+    conclusion:g.conclusion,experiment:g.experiment,
+    completed:(g.completed||[]).join('\n'),pending:(g.pending||[]).join('\n'),boundary:g.boundary})},
+};
+let editCtx=null;
+function openForm(kind,item){
+  const F=FORMS[kind];editCtx=item?{kind,id:item.id}:null;
+  const vals=item?F.fill(item):{};
+  document.getElementById('modal').innerHTML=`<div class="m-bg" onclick="closeModal()"></div>
+  <div class="m-box"><h3>${item?'编辑':'新建'}${F.title}${item?' · '+esc(item.id):''}</h3>
+  ${F.fields.map(([k,label,tp,opts])=>`<div class="f-row"><label>${label}</label>${
+    tp==='sel'?`<select id="f_${k}">${opts.map(o=>`<option ${String(vals[k])===o?'selected':''}>${o}</option>`).join('')}</select>`:
+    tp==='ta'?`<textarea id="f_${k}" rows="${(k==='completed'||k==='pending')?4:2}">${esc(vals[k]==null?'':vals[k])}</textarea>`:
+    `<input id="f_${k}" value="${esc(vals[k]==null?'':vals[k])}">`}</div>`).join('')}
+  <div class="row" style="margin-top:14px;"><button class="btn" onclick="submitForm('${kind}')">保存</button>
+  <span class="spacer"></span><button class="btn plain" onclick="closeModal()">取消</button></div></div>`;
+  document.getElementById('modal').classList.add('show');
+}
+function closeModal(){document.getElementById('modal').classList.remove('show');}
+function submitForm(kind){
+  const F=FORMS[kind];const f={};
+  F.fields.forEach(([k])=>{f[k]=document.getElementById('f_'+k).value.trim();});
+  if(!f.title&&!f.name){toast('标题不能为空');return;}
+  const fresh=F.make(f);
+  if(editCtx){
+    const arr=DB[F.coll];const i=arr.findIndex(x=>x.id===editCtx.id);
+    if(i>=0){const oldCode=arr[i].code;arr[i]=Object.assign({},arr[i],fresh,{id:arr[i].id});
+      if(F.coll==='exps')arr[i].code=oldCode||arr[i].id;}
+    save();closeModal();render();toast('已更新 '+editCtx.id);
+    const t={claim:'C',lit:'L',exp:'E',res:'R',write:'W',figure:'F'}[kind];
+    openDetail(t,editCtx.id);editCtx=null;return;
+  }
+  DB[F.coll].push(fresh);save();closeModal();render();
+  toast('已添加 '+fresh.id);
+}
+function startEdit(type,id){
+  const kind={C:'claim',L:'lit',E:'exp',R:'res',W:'write',F:'figure'}[type];if(!kind)return;
+  const item=DB[FORMS[kind].coll].find(x=>x.id===id);if(!item)return;
+  closeDrawer();openForm(kind,item);
+}
+
+/* ============ 文件同步（File System Access API，文件即数据库） ============ */
+function yq(v){v=String(v==null?'':v);return '"'+v.replace(/\\/g,'\\\\').replace(/"/g,'\\"').replace(/\n/g,' ')+'"';}
+function yarr(a){return JSON.stringify((a||[]).map(x=>String(x)));}
+function entityToMD(type,it){
+  let lines=['---'];
+  const put=(k,v)=>lines.push(k+': '+(Array.isArray(v)?yarr(v):yq(v)));
+  put('id',it.id);put('type',type);
+  if(type==='claim'){put('title',it.title);put('level',it.level);put('status',it.status);put('figure',it.figure);
+    put('boundary',it.boundary);put('summary',it.summary);
+    put('links_lit',it.links.lit);put('links_exp',it.links.exp);put('links_res',it.links.res);}
+  if(type==='lit'){put('title',it.title);put('cite',it.cite);put('status',it.status);put('question',it.question);
+    put('citable',it.citable);put('placement',it.placement);put('note',it.note);}
+  if(type==='exp'){put('name',it.name);put('status',it.status);put('start',it.start);put('end',it.end);
+    put('readouts',it.readouts);put('figure',it.figure);put('claims',it.claims);put('blocker',it.blocker);put('note',it.note);}
+  if(type==='res'){put('title',it.title);put('level',it.level);put('status',it.status);put('figure',it.figure);
+    put('conclusion',it.conclusion);put('boundary',it.boundary);put('claims',it.claims);}
+  if(type==='write'){put('name',it.name);put('wtype',it.type);put('deadline',it.deadline);put('cur',it.cur);
+    put('total',it.total);put('unit',it.unit);put('figure',it.figure);put('claims',it.claims);put('note',it.note);}
+  if(type==='figure'){put('number',it.number);put('code',it.code);put('title',it.title);put('status',it.status);
+    put('tone',it.tone);put('updated',it.updated);put('conclusion',it.conclusion);put('experiment',it.experiment);
+    put('completed',it.completed);put('pending',it.pending);put('boundary',it.boundary);}
+  lines.push('---','');
+  lines.push('# '+(it.title||it.name||it.id));
+  return lines.join('\n');
+}
+function parseFM(text){
+  const m=text.match(/^---\n([\s\S]*?)\n---/);if(!m)return null;
+  const o={};
+  m[1].split('\n').forEach(line=>{
+    const kv=line.match(/^(\w+):\s*(.*)$/);if(!kv)return;
+    let v=kv[2].trim();
+    if(v.startsWith('[')){try{o[kv[1]]=JSON.parse(v);}catch(e){o[kv[1]]=v.replace(/^\[|\]$/g,'').split(',').map(s=>s.trim()).filter(Boolean);}}
+    else{o[kv[1]]=v.replace(/^"|"$/g,'').replace(/\\"/g,'"').replace(/\\\\/g,'\\');}
+  });
+  return o;
+}
+function fmToEntity(o){
+  if(!o||!o.id||!o.type)return null;
+  if(o.type==='claim')return {id:o.id,title:o.title||'',level:o.level||'相关',status:o.status||'假设',
+    figure:o.figure||'',boundary:o.boundary||'',summary:o.summary||'',
+    links:{lit:o.links_lit||[],exp:o.links_exp||[],res:o.links_res||[]}};
+  if(o.type==='lit')return {id:o.id,title:o.title||'',cite:o.cite||'',status:o.status||'未读',
+    question:o.question||'',citable:o.citable||'',placement:o.placement||[],note:o.note||''};
+  if(o.type==='exp')return {id:o.id,code:o.id,name:o.name||'',status:o.status||'未开始',start:o.start||'',end:o.end||'',
+    readouts:o.readouts||'',figure:o.figure||'',claims:o.claims||[],blocker:o.blocker||'',note:o.note||''};
+  if(o.type==='res')return {id:o.id,title:o.title||'',level:o.level||'相关',status:o.status||'待核验',
+    figure:o.figure||'',conclusion:o.conclusion||'',boundary:o.boundary||'',claims:o.claims||[]};
+  if(o.type==='write')return {id:o.id,name:o.name||'',type:o.wtype||'论文章节',deadline:o.deadline||'',
+    cur:parseInt(o.cur)||0,total:parseInt(o.total)||100,unit:o.unit||'字',figure:o.figure||'',
+    claims:o.claims||[],note:o.note||''};
+  if(o.type==='figure')return {id:o.id,number:parseInt(o.number)||0,code:o.code||'',title:o.title||'',
+    status:o.status||'待核验',tone:o.tone||'amber',updated:o.updated||'',conclusion:o.conclusion||'',
+    experiment:o.experiment||'',completed:o.completed||[],pending:o.pending||[],boundary:o.boundary||''};
+  return null;
+}
+const TYPE_DIR={claim:'claims',lit:'literature',exp:'experiments',res:'results',write:'writings',figure:'figures'};
+const DIR_TYPE={'claims':'claims','literature':'lit','experiments':'exps','results':'results','writings':'writings','figures':'figures'};
+async function syncExport(){
+  if(!window.showDirectoryPicker){toast('需要 Chrome/Edge 浏览器');return;}
+  try{
+    const root=await showDirectoryPicker({mode:'readwrite'});
+    let n=0;
+    for(const [type,coll] of [['claim','claims'],['lit','lit'],['exp','exps'],['res','results'],['write','writings'],['figure','figures']]){
+      const dir=await root.getDirectoryHandle(TYPE_DIR[type],{create:true});
+      for(const it of DB[coll]){
+        const fn=it.id+'_'+String(it.title||it.name||'').replace(/[\\/:*?"<>|\s]+/g,'_').slice(0,30)+'.md';
+        const fh=await dir.getFileHandle(fn,{create:true});
+        const w=await fh.createWritable();
+        await w.write(entityToMD(type,it));await w.close();n++;
+      }
+    }
+    toast('已导出 '+n+' 个 md 文件');
+  }catch(e){if(e.name!=='AbortError')toast('导出失败：'+e.message);}
+}
+async function syncImport(){
+  if(!window.showDirectoryPicker){toast('需要 Chrome/Edge 浏览器');return;}
+  try{
+    const root=await showDirectoryPicker({mode:'read'});
+    let n=0;
+    for(const dirName of Object.keys(DIR_TYPE)){
+      let dir;try{dir=await root.getDirectoryHandle(dirName);}catch(e){continue;}
+      for await(const entry of dir.values()){
+        if(entry.kind!=='file'||!entry.name.endsWith('.md'))continue;
+        const text=await (await entry.getFile()).text();
+        const it=fmToEntity(parseFM(text));if(!it)continue;
+        const coll=DIR_TYPE[dirName];
+        let i=DB[coll].findIndex(x=>x.id===it.id);
+        if(i<0&&coll==='lit')i=DB.lit.findIndex(x=>x.title===it.title);
+        if(i<0&&coll==='writings')i=DB.writings.findIndex(x=>x.name===it.name);
+        if(i<0&&coll==='exps')i=DB.exps.findIndex(x=>x.code===it.id);
+        if(i>=0){
+          // 工作台侧条目可能用 uid 式 id：保留平台规范 id 之外的字段合并
+          DB[coll][i]=Object.assign({},DB[coll][i],it,{id:DB[coll][i].id});
+        }else DB[coll].push(it);
+        n++;
+      }
+    }
+    save();render();toast('已导入/更新 '+n+' 条');
+  }catch(e){if(e.name!=='AbortError')toast('导入失败：'+e.message);}
+}
+
+/* ============ 主题与启动 ============ */
+document.getElementById('theme-cb').addEventListener('change',e=>{
+  document.documentElement.setAttribute('data-theme',e.target.checked?'dark':'');
+  localStorage.setItem('pp_theme',e.target.checked?'dark':'light');
+});
+if(localStorage.getItem('pp_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');document.getElementById('theme-cb').checked=true;}
+render();
+</script>
+</body>
+</html>

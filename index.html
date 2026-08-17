@@ -1,0 +1,1911 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>科研工作台</title>
+<style>
+:root{
+  --accent:#10b981; --accent-soft:#ecfdf5; --accent-deep:#047857;
+  --bg:#fafdfb; --card:#ffffff; --text:#16241c; --muted:#6b7a72;
+  --border:#dde9e2; --green:#10b981; --red:#e54b4b; --amber:#d18a10;
+  --blue:#3a7bd0; --shadow:0 1px 4px rgba(20,60,40,.04);
+}
+[data-theme="dark"]{
+  --bg:#0e1a14; --card:#16241c; --text:#e8f4ed; --muted:#8aa095;
+  --border:#26392f; --accent-soft:#1c3327; --shadow:0 1px 4px rgba(0,0,0,.3);
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",Helvetica,Arial,sans-serif;}
+#shell{max-width:none;margin:0;min-height:100vh;background:var(--bg);}
+/* 默认桌面布局：左侧常驻导航 + 右侧主内容（grid 更稳定，不依赖断点） */
+body{display:grid;grid-template-columns:248px 1fr;
+  grid-template-areas:"nav main";min-height:100vh;margin:0;}
+#overlay{display:none !important;}
+#shell{grid-area:main;width:100%;min-width:0;}
+header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;
+  padding:14px 32px;background:var(--bg);border-bottom:1px solid var(--border);}
+header .menu-btn{font-size:20px;background:none;border:none;color:var(--text);cursor:pointer;padding:4px;}
+header h1{font-size:17px;font-weight:600;margin:0;flex:1;}
+header .add-btn{background:var(--accent);color:#fff;border:none;border-radius:8px;
+  width:32px;height:32px;font-size:20px;line-height:1;cursor:pointer;}
+header .category-btn{background:var(--accent-soft);color:var(--accent);border:1px solid var(--accent);
+  border-radius:8px;height:32px;padding:0 9px;font-size:12px;cursor:pointer;font-weight:600;}
+/* drawer */
+#overlay{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:40;display:none;}
+#overlay.show{display:block;}
+/* drawer —— 桌面默认是 grid nav 区常驻，移动端才回到浮层 */
+#drawer{grid-area:nav;position:relative;width:248px;min-width:248px;height:100vh;
+  transform:none;display:flex;flex-direction:column;background:#f1f8f4;
+  border-right:1px solid #c8dfd2;box-shadow:1px 0 0 #d4e4da;overflow-y:auto;align-self:start;}
+#drawer.show{transform:none;}
+#drawer .d-head{padding:20px 16px;display:flex;gap:12px;align-items:center;border-bottom:1px solid #d4e4da;}
+#drawer .avatar{width:42px;height:42px;border-radius:12px;background:var(--accent);color:#fff;
+  display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:600;}
+#drawer .d-head .t1{font-weight:600;font-size:15px;}
+#drawer .d-head .t2{font-size:12px;color:var(--muted);margin-top:2px;}
+#drawer nav{flex:1;overflow-y:auto;padding:8px;min-width:0;}
+#drawer nav a{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:10px;
+  color:var(--text);text-decoration:none;font-size:14px;margin-bottom:2px;cursor:pointer;min-width:0;}
+#drawer nav a.active{background:var(--accent-soft);color:var(--accent);font-weight:600;}
+#drawer nav a span:not(.badge){overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+#drawer nav a .badge{margin-left:auto;background:var(--accent);color:#fff;font-size:11px;
+  border-radius:10px;padding:1px 7px;font-weight:600;flex-shrink:0;}
+#drawer .d-foot{padding:14px 16px;border-top:1px solid #d4e4da;font-size:12px;color:var(--muted);}
+#drawer .d-foot label{display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:var(--text);}
+/* main */
+main{max-width:1280px;margin:0 auto;padding:22px 32px 80px;}
+.page-sub{padding:0 2px;}
+header .menu-btn{display:none;}
+/* 移动端：屏幕 < 768px 时切回抽屉式 */
+@media (max-width:768px){
+  body{display:block;grid-template-columns:none;grid-template-areas:none;}
+  #drawer{position:fixed;top:0;left:0;bottom:0;width:270px;min-width:0;height:100vh;
+    transform:translateX(-100%);transition:transform .22s ease;
+    border-right:none;background:var(--card);box-shadow:none;align-self:auto;}
+  #drawer.show{transform:translateX(0);}
+  #overlay{display:block;}
+  #shell{display:block;grid-area:auto;}
+  header{padding:14px 16px;}
+  header .menu-btn{display:block;}
+  main{max-width:none;margin:0;padding:14px 14px 60px;}
+}
+/* 驾驶舱首页 */
+/* 驾驶舱首页 —— 横向卡片墙风格 */
+.dash-hero{display:flex;align-items:center;gap:18px;margin-bottom:18px;padding:18px 24px;
+  background:linear-gradient(135deg,var(--accent-soft) 0%,var(--card) 60%);border-radius:16px;border:1px solid var(--border);}
+.dash-hero .dash-date{font-size:12px;color:var(--muted);letter-spacing:.3px;}
+.dash-hero .dash-summary{font-size:17px;font-weight:600;margin-top:4px;line-height:1.4;}
+.dash-hero .dash-quick{margin-left:auto;display:flex;gap:8px;flex-shrink:0;}
+.stat-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px;}
+.stat-tile{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px 16px;text-align:center;}
+.stat-tile .n{font-size:26px;font-weight:700;color:var(--accent);line-height:1.1;}
+.stat-tile .l{font-size:12px;color:var(--muted);margin-top:4px;}
+.stat-tile .n.red{color:var(--red);}
+.card-row{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:16px;align-items:start;}
+.card-row .card{margin-bottom:0;height:100%;}
+.fig-wall{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:10px;}
+.fig-cell{background:var(--bg);border:1px solid var(--border);border-top:3px solid var(--muted);
+  border-radius:10px;padding:11px 12px;cursor:pointer;transition:transform .12s,box-shadow .12s;min-width:0;}
+.fig-cell:hover{transform:translateY(-2px);box-shadow:0 4px 12px rgba(20,60,40,.08);}
+.fig-cell.red{border-top-color:var(--red);}
+.fig-cell.amber{border-top-color:var(--amber);}
+.fig-cell.green{border-top-color:var(--green);}
+.fig-cell.blue{border-top-color:var(--blue);}
+.fig-no{font-size:10.5px;color:var(--muted);font-weight:600;letter-spacing:.4px;text-transform:uppercase;}
+.fig-title{font-size:12.5px;margin:5px 0 6px;line-height:1.35;color:var(--text);font-weight:500;}
+.fig-meta{display:flex;align-items:center;gap:5px;flex-wrap:wrap;}
+.fig-meta .badge{background:var(--red);color:#fff;font-size:10px;border-radius:8px;padding:1px 6px;margin-left:auto;font-weight:600;}
+.ref-mini{padding:8px 0;border-bottom:1px solid var(--border);}
+.ref-mini:last-child{border-bottom:none;}
+.ref-mini a{text-decoration:none;color:inherit;}
+.ref-mini a:hover{color:var(--accent);}
+/* 科研日历 —— 横向时间轴 */
+.cal-track{display:flex;gap:10px;overflow-x:auto;padding:6px 2px 14px;scroll-behavior:smooth;}
+.cal-day{flex:0 0 168px;background:var(--card);border:1px solid var(--border);border-radius:12px;
+  padding:11px 12px;min-height:120px;position:relative;}
+.cal-day.today{border-color:var(--accent);border-width:2px;background:var(--accent-soft);}
+.cal-day .cd-date{font-size:13px;font-weight:600;}
+.cal-day .cd-week{font-size:10.5px;color:var(--muted);margin-bottom:6px;}
+.cal-day .cd-tag{display:inline-block;background:var(--accent-soft);color:var(--accent);font-size:10px;
+  padding:1px 7px;border-radius:8px;margin-bottom:6px;font-weight:600;}
+.cal-day .cd-item{font-size:11.5px;padding:3px 0;line-height:1.3;border-top:1px dashed var(--border);}
+.cal-day .cd-item:first-of-type{border-top:none;}
+@media (max-width:768px){
+  .stat-row{grid-template-columns:repeat(2,1fr);}
+  .card-row{grid-template-columns:1fr;}
+  .fig-wall{grid-template-columns:repeat(2,1fr);}
+}
+.page-sub{font-size:12px;color:var(--muted);margin:2px 2px 14px;}
+.card{background:var(--card);border-radius:14px;padding:16px;margin-bottom:12px;box-shadow:var(--shadow);}
+.card h3{margin:0 0 10px;font-size:15px;}
+.row{display:flex;align-items:center;gap:8px;}
+.spacer{flex:1;}
+.btn{background:var(--accent);color:#fff;border:none;border-radius:9px;padding:8px 14px;
+  font-size:13px;cursor:pointer;font-weight:500;}
+.btn.ghost{background:var(--accent-soft);color:var(--accent);}
+.btn.plain{background:none;color:var(--accent);padding:6px 8px;font-size:12px;}
+.btn.danger{background:none;color:var(--red);padding:6px 8px;font-size:12px;}
+.tag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:8px;background:var(--accent-soft);
+  color:var(--accent);margin-right:4px;font-weight:500;}
+.tag.green{background:#e4f7f0;color:#1d9e75;}
+.tag.red{background:#ffecec;color:#e05252;}
+.tag.amber{background:#fdf3e0;color:#d18a10;}
+.tag.gray{background:var(--border);color:var(--muted);}
+.tag.blue{background:#e8f1fd;color:#3a7bd0;}
+.muted{color:var(--muted);font-size:12px;}
+.prog{height:6px;border-radius:3px;background:var(--border);overflow:hidden;margin-top:8px;}
+.prog>div{height:100%;border-radius:3px;background:var(--accent);transition:width .3s;}
+.prog>div.green{background:var(--green);}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;}
+.chip{border:1px solid var(--border);background:var(--card);color:var(--muted);border-radius:16px;
+  padding:5px 12px;font-size:12px;cursor:pointer;}
+.chip.on{background:var(--accent);color:#fff;border-color:var(--accent);}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px;}
+.stat{background:var(--card);border-radius:12px;padding:10px 6px;text-align:center;box-shadow:var(--shadow);}
+.stat .n{font-size:18px;font-weight:700;color:var(--accent);}
+.stat .l{font-size:11px;color:var(--muted);margin-top:2px;}
+.task{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);align-items:flex-start;}
+.task:last-child{border-bottom:none;}
+.task .cb{width:20px;height:20px;border-radius:6px;border:2px solid var(--accent);flex-shrink:0;
+  cursor:pointer;margin-top:1px;display:flex;align-items:center;justify-content:center;
+  color:#fff;font-size:13px;background:transparent;}
+.task .cb.done{background:var(--accent);}
+.task .tt{flex:1;font-size:14px;}
+.task .tt.done{text-decoration:line-through;color:var(--muted);}
+.task .meta{font-size:11px;color:var(--muted);margin-top:3px;}
+table{width:100%;border-collapse:collapse;font-size:12.5px;}
+th{color:var(--muted);font-weight:500;text-align:left;padding:8px 6px;border-bottom:1px solid var(--border);
+  font-size:11.5px;white-space:nowrap;}
+td{padding:9px 6px;border-bottom:1px solid var(--border);vertical-align:top;}
+tr:last-child td{border-bottom:none;}
+.tick{width:18px;height:18px;border-radius:5px;border:1.5px solid var(--muted);display:inline-flex;
+  align-items:center;justify-content:center;cursor:pointer;color:#fff;font-size:11px;}
+.tick.on{background:var(--green);border-color:var(--green);}
+.empty{padding:36px 0;text-align:center;color:var(--muted);font-size:13px;}
+.figure-module{border:1px solid var(--border);}
+.figure-module .fm-head{display:flex;align-items:flex-start;gap:10px;margin-bottom:10px;}
+.figure-module .fm-no{width:42px;height:42px;border-radius:12px;background:var(--accent);color:#fff;
+  display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex-shrink:0;}
+.figure-module .fm-title{font-size:14px;font-weight:650;line-height:1.45;flex:1;}
+.figure-module .fm-updated{font-size:10.5px;color:var(--muted);margin-top:3px;font-weight:400;}
+.figure-section{border-top:1px solid var(--border);padding-top:9px;margin-top:9px;}
+.figure-section .fs-label{font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.3px;margin-bottom:4px;}
+.figure-section .fs-text{font-size:12.5px;line-height:1.65;}
+.figure-section.done .fs-label{color:var(--green);}
+.figure-section.pending .fs-label{color:var(--amber);}
+.figure-section.boundary .fs-label{color:var(--red);}
+.figure-list{margin:4px 0 0;padding-left:18px;font-size:12.5px;line-height:1.55;}
+.figure-list li{margin-bottom:4px;}
+.search{width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:10px;background:var(--card);
+  color:var(--text);font-size:13px;margin-bottom:10px;outline:none;}
+.search:focus{border-color:var(--accent);}
+input,select,textarea{font-family:inherit;}
+/* kanban */
+.kanban{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px;}
+.kcol{min-width:150px;flex:1;background:var(--bg);border-radius:12px;padding:8px;}
+.kcol .kh{font-size:12px;color:var(--muted);padding:4px 6px 8px;font-weight:600;}
+.kcard{background:var(--card);border-radius:10px;padding:10px;font-size:12.5px;margin-bottom:8px;
+  box-shadow:var(--shadow);cursor:pointer;}
+/* modal */
+#modal-root{position:fixed;inset:0;z-index:60;display:none;}
+#modal-root.show{display:block;}
+#modal-root .m-bg{position:absolute;inset:0;background:rgba(0,0,0,.4);}
+#modal-root .m-box{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  width:calc(100% - 40px);max-width:440px;max-height:82vh;overflow-y:auto;
+  background:var(--card);border-radius:16px;padding:18px;}
+#modal-root .m-box h3{margin:0 0 14px;font-size:16px;}
+.f-row{margin-bottom:12px;}
+.f-row label{display:block;font-size:12px;color:var(--muted);margin-bottom:5px;}
+.f-row input,.f-row select,.f-row textarea{width:100%;padding:9px 11px;border:1px solid var(--border);
+  border-radius:9px;background:var(--bg);color:var(--text);font-size:14px;outline:none;}
+.f-row textarea{min-height:80px;resize:vertical;}
+.f-check{display:flex;gap:16px;flex-wrap:wrap;}
+.f-check label{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--text);cursor:pointer;}
+.m-actions{display:flex;gap:10px;margin-top:16px;}
+.m-actions .btn{flex:1;padding:11px;}
+.exp-head{display:flex;align-items:baseline;gap:8px;}
+.exp-code{background:var(--accent);color:#fff;font-size:11px;font-weight:700;border-radius:7px;
+  padding:2px 8px;flex-shrink:0;}
+.review-block{margin-bottom:14px;}
+.review-block .rb-t{font-size:13px;font-weight:600;margin-bottom:6px;}
+ul.tight{margin:6px 0;padding-left:18px;font-size:13px;}
+ul.tight li{margin-bottom:4px;}
+.toast{position:fixed;bottom:30px;left:50%;transform:translateX(-50%);background:#333;color:#fff;
+  padding:9px 18px;border-radius:20px;font-size:13px;z-index:99;opacity:0;transition:opacity .25s;pointer-events:none;}
+.toast.show{opacity:.92;}
+</style>
+</head>
+<body>
+<div id="shell">
+  <header>
+    <button class="menu-btn" onclick="toggleDrawer(true)">☰</button>
+    <h1 id="page-title">今日科研</h1>
+    <button class="category-btn" onclick="openCategoryManager()">分类</button>
+    <button class="add-btn" onclick="addForModule()">+</button>
+  </header>
+  <main id="main"></main>
+</div>
+<div id="overlay" onclick="toggleDrawer(false)"></div>
+<aside id="drawer">
+  <div class="d-head">
+    <div class="avatar">M</div>
+    <div><div class="t1">科研工作台</div><div class="t2">研究者 · 个人学术空间</div></div>
+  </div>
+  <nav id="drawer-nav"></nav>
+  <div class="d-foot">
+    <a href="paper-platform.html" style="display:block;color:var(--accent);text-decoration:none;font-size:13px;margin-bottom:6px;">📝 论文写作平台 →</a>
+    <a onclick="syncExport()" style="display:block;color:var(--accent);text-decoration:none;font-size:12.5px;margin-bottom:4px;cursor:pointer;">⇪ 导出到共享文件夹</a>
+    <a onclick="syncImport()" style="display:block;color:var(--accent);text-decoration:none;font-size:12.5px;margin-bottom:8px;cursor:pointer;">⇩ 从共享文件夹导入</a>
+    <label><input type="checkbox" id="theme-cb" onchange="toggleTheme(this.checked)"> 🌙 深色模式</label>
+    <div style="margin-top:8px;">v1.0 · 数据保存在本机浏览器</div>
+  </div>
+</aside>
+<div id="modal-root"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ================= data ================= */
+const LS_KEY = 'workbench_v1';
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+const todayStr = () => { const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
+const esc = s => String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const REAGENT_RECEIPTS_V1=[
+ {id:'RCPT-demo-001',date:'2026-08-06',supplier:'Demo Supplier Co.',buyer:'Demo User',total:200,sourceFile:'demo-receipt-1.jpg',sourceHash:'demo-hash-001'},
+ {id:'RCPT-demo-002',date:'2026-08-07',supplier:'Demo Supplier Co.',buyer:'Demo User',total:350,sourceFile:'demo-receipt-2.jpg',sourceHash:'demo-hash-002'},
+];
+const REAGENT_INVENTORY_V1=[
+ {id:'RI-DEMO-001',name:'Demo Reagent A',category:'缓冲液/基础试剂',brand:'Demo Brand',catno:'DEMO-001',spec:'100 mL',quantity:2,unit:'瓶',unitPrice:100,amount:200,receiptId:'RCPT-demo-001'},
+ {id:'RI-DEMO-002',name:'Demo Reagent B',category:'功能小分子',brand:'Demo Brand',catno:'DEMO-002',spec:'50 mg',quantity:1,unit:'瓶',unitPrice:150,amount:150,receiptId:'RCPT-demo-002'},
+ {id:'RI-DEMO-003',name:'Demo Antibody C',category:'流式抗体',brand:'Demo Brand',catno:'DEMO-003',spec:'100 tests',quantity:1,unit:'支',unitPrice:200,amount:200,receiptId:'RCPT-demo-002'},
+].map(x=>Object.assign({lot:'',expiry:'',location:'',storage:'',status:'在库',note:''},x));
+function ensureReagentInventory(state){
+  if(!Array.isArray(state.reagentInventory))state.reagentInventory=[];
+  if(!Array.isArray(state.reagentReceipts))state.reagentReceipts=[];
+  const receiptHashes=new Set(state.reagentReceipts.map(x=>x.sourceHash).filter(Boolean));
+  REAGENT_RECEIPTS_V1.forEach(x=>{if(!receiptHashes.has(x.sourceHash)){state.reagentReceipts.push(JSON.parse(JSON.stringify(x)));receiptHashes.add(x.sourceHash);}});
+  const catnos=new Set(state.reagentInventory.map(x=>String(x.catno||'').toLowerCase()).filter(Boolean));
+  REAGENT_INVENTORY_V1.forEach(x=>{const k=String(x.catno||'').toLowerCase();if(!catnos.has(k)){state.reagentInventory.push(JSON.parse(JSON.stringify(x)));catnos.add(k);}});
+}
+const FIGURE_MODULES=[
+ {id:'F1',number:1,code:'1-A',title:'项目背景与科学假说',status:'可整图',tone:'green',updated:'2026-08-06',
+  conclusion:'项目核心假说与已有证据综述',
+  experiment:'文献综述 + 假说构建',
+  completed:['文献调研完成','假说框架已建立'],
+  pending:['补充预实验数据'],boundary:'假说需经实验验证'},
+ {id:'F2',number:2,code:'2-A',title:'机制探索',status:'可整图',tone:'amber',updated:'2026-08-06',
+  conclusion:'候选机制路径的初步探索',
+  experiment:'文献挖掘 + 公共数据分析',
+  completed:['机制假设提出','分析方案设计'],
+  pending:['初步数据验证'],boundary:'机制需经实验确证'},
+ {id:'F3',number:3,code:'3-A',title:'功能验证',status:'待重算',tone:'red',updated:'2026-08-06',
+  conclusion:'目标分子功能的初步验证',
+  experiment:'体外功能实验 + 读出指标测量',
+  completed:['实验方案制定','关键试剂准备'],
+  pending:['正式实验数据采集'],boundary:'功能结论需多批次重复'},
+ {id:'F4',number:4,code:'4-A',title:'疾病模型',status:'线索级',tone:'blue',updated:'2026-08-06',
+  conclusion:'疾病相关表型的初步观察',
+  experiment:'动物模型构建 + 表型读出',
+  completed:['模型选择论证','评价指标确定'],
+  pending:['扩大样本验证'],boundary:'模型表型需独立复现'},
+ {id:'F5',number:5,code:'5-A',title:'跨模型复现',status:'内部汇报版',tone:'green',updated:'2026-08-06',
+  conclusion:'不同模型体系间结果一致性评估',
+  experiment:'多模型平行对比 + 统计分析',
+  completed:['数据收集完成','初步统计分析'],
+  pending:['独立批次复现'],boundary:'一致性不等于因果关系'},
+ {id:'F6',number:6,code:'6-A',title:'核心功能读出',status:'最高优先',tone:'amber',updated:'2026-08-06',
+  conclusion:'核心功能终点的可验收结果待产生',
+  experiment:'正交多读出功能实验',
+  completed:['实验框架设计','Go/No-Go 标准制定'],
+  pending:['产生可验收原始结果'],boundary:'现阶段无可验收直接功能结果'},
+ {id:'F7',number:7,code:'7-A',title:'机制验证',status:'可整图',tone:'red',updated:'2026-08-06',
+  conclusion:'上游调控机制的初步证据',
+  experiment:'干预实验 + 分子读出',
+  completed:['历史干预数据整理','关键试剂确认'],
+  pending:['位点级证据与干预闭环'],boundary:'关联不等于直接调控'},
+ {id:'F8',number:8,code:'8-A',title:'疾病闭环',status:'审阅版',tone:'blue',updated:'2026-08-06',
+  conclusion:'分子机制与疾病表型的关联模型',
+  experiment:'表型实验 + 分子检测 + 统计关联',
+  completed:['关联数据重组','panel 通过 QA'],
+  pending:['逐鼠定量与盲法评分'],boundary:'关联模型需前瞻验证'},
+];
+function ensureFigureModules(state){
+  if(!Array.isArray(state.figures))state.figures=[];
+  FIGURE_MODULES.forEach(f=>{if(!state.figures.some(x=>x.id===f.id))state.figures.push(JSON.parse(JSON.stringify(f)));});
+  state.figures.sort((a,b)=>(a.number||0)-(b.number||0));
+}
+
+/* 小鼠繁育统计 v1：保留旧笼卡，只补结构和“待核验”状态，不从备注猜数量。 */
+function ensureMouseColony(state){
+  if(!Array.isArray(state.mice)) state.mice=[];
+  if(!Array.isArray(state.breeders)) state.breeders=[];
+  if(!Array.isArray(state.litters)) state.litters=[];
+  state.mice.forEach(m=>{
+    const legacyText=[m.tag,m.note].filter(Boolean).join(' ');
+    if(!m.role){
+      if(/繁殖笼|繁殖#|配种|双亲/.test(legacyText)) m.role='种鼠';
+      else if(m.litter) m.role='子代';
+      else m.role='待分类';
+    }
+    if(typeof m.count!=='number') m.count=null;
+    if(!m.breederCode) m.breederCode='';
+    if(!m.quality) m.quality='待核验';
+  });
+}
+
+function seed(){
+  return {
+    ui:{mod:'today',theme:'light'},
+    figures:JSON.parse(JSON.stringify(FIGURE_MODULES)),
+    tasks:[
+      {id:uid(),title:'实验数据整理',date:'2026-08-06',time:'',proj:'Demo Project',prio:'重要',done:false},
+      {id:uid(),title:'文献阅读与笔记',date:'2026-08-07',time:'',proj:'Demo Project',prio:'普通',done:false},
+      {id:uid(),title:'Protocol 撰写',date:'2026-08-08',time:'',proj:'Demo Project',prio:'紧急',done:false},
+      {id:uid(),title:'组会汇报准备',date:'2026-08-10',time:'10:00',proj:'Demo Project',prio:'重要',done:false},
+    ],
+    projects:[
+      {id:uid(),name:'Demo Project: T cell research',type:'基础研究',prio:'重要',status:'进行中',
+       start:'2026-08-01',end:'2026-12-31',progress:15,
+       note:'Demo project for open-source showcase. 涵盖样本采集、功能验证、机制探索等通用研究环节。'},
+    ],
+    experiments:[
+      {id:uid(),code:'Phase 0',name:'技术校准与质量控制',line:'QC',status:'进行中',start:'2026-08-06',end:'2026-08-08',readouts:'单染参考、FMO、荧光验收',figure:'—',note:'Phase 0 通用技术校准。'},
+      {id:uid(),code:'E1',name:'样本采集与基础表征',line:'主线A',status:'未开始',start:'2026-08-09',end:'2026-08-11',readouts:'细胞绝对数、活率、表型分群',figure:'Fig.1',protocol:'P01',note:'Demo experiment E1。'},
+      {id:uid(),code:'E2',name:'核心功能读出',line:'主线A',status:'未开始',start:'2026-08-09',end:'2026-08-11',readouts:'信号层、翻译层、周期层读出',figure:'Fig.2',protocol:'P01',note:'Demo experiment E2。'},
+      {id:uid(),code:'E3',name:'机制探索',line:'主线B',status:'未开始',start:'2026-08-12',end:'2026-08-15',readouts:'激活曲线、早期/晚期标记',figure:'Fig.3',protocol:'P02',note:'Demo experiment E3。'},
+      {id:uid(),code:'E4',name:'功能验证扩展',line:'主线B',status:'未开始',start:'2026-08-24',end:'2026-09-04',readouts:'增殖指数',figure:'Fig.4',note:'Demo experiment E4。'},
+      {id:uid(),code:'E5',name:'正交验证',line:'主线A',status:'未开始',start:'2026-09-01',end:'2026-09-11',readouts:'正交标记比例',figure:'Fig.5',note:'Demo experiment E5。'},
+      {id:uid(),code:'E6',name:'跨模型对齐',line:'跨模型复现',status:'未开始',start:'2026-09-01',end:'2026-09-18',readouts:'多模型终点',figure:'Fig.6',note:'Demo experiment E6。'},
+      {id:uid(),code:'E7',name:'特异性验证',line:'特异性验证',status:'未开始',start:'2026-09-01',end:'2026-09-25',readouts:'多 marker 比较',figure:'Fig.7',note:'Demo experiment E7。'},
+      {id:uid(),code:'E8',name:'机制干预',line:'主线D 机制验证',status:'未开始',start:'2026-09-07',end:'2026-09-25',readouts:'干预后表型',figure:'Fig.8',protocol:'P02',note:'Demo experiment E8。'},
+    ],
+    protocols:[
+      {id:uid(),code:'P01',title:'通用流式染色 Protocol',linkedExps:'E1/E2',version:'v1',status:'draft',
+        purpose:'通用流式细胞染色流程 demo',
+        materials:'细胞悬液\n染色缓冲液\n荧光偶联抗体\nLive/Dead 染料\n洗涤液',
+        steps:'1. 细胞计数调浓度\n2. Fc Block 室温 5min\n3. 加表面抗体 4°C 20min\n4. 洗涤\n5. Live/Dead 染色\n6. 洗涤 → 重悬 → 上机',
+        critical:'抗体滴度需预实验确认\nLive/Dead 染色时间统一\n避光操作',
+        note:'Demo protocol for open-source showcase.'},
+      {id:uid(),code:'P02',title:'通用细胞计数 Protocol',linkedExps:'E3',version:'v1',status:'draft',
+        purpose:'通用细胞绝对计数流程 demo',
+        materials:'细胞悬液\n计数微珠\nTrypan Blue\n计数板或自动计数仪',
+        steps:'1. 细胞悬液混匀\n2. 加 Trypan Blue 1:1\n3. 加计数微珠\n4. 上机/镜检\n5. 计算 absolute count',
+        critical:'微珠浓度需标定\nTrypan Blue 染色后 3min 内读数',
+        note:'Demo protocol for open-source showcase.'},
+    ],
+    antibodies:[
+      {id:uid(),marker:'CD3',clone:'clone X',fluor:'APC',laser:'638',tube:'管A',brand:'Demo Brand',inHand:true,validated:false,need:false,note:'Demo antibody'},
+      {id:uid(),marker:'CD4',clone:'clone X',fluor:'FITC',laser:'488',tube:'管A',brand:'Demo Brand',inHand:true,validated:false,need:false,note:'Demo antibody'},
+      {id:uid(),marker:'CD8',clone:'clone X',fluor:'PE',laser:'561',tube:'管A',brand:'Demo Brand',inHand:true,validated:false,need:false,note:'Demo antibody'},
+      {id:uid(),marker:'CD45',clone:'clone X',fluor:'PerCP-Cy5.5',laser:'488',tube:'管A',brand:'Demo Brand',inHand:true,validated:false,need:false,note:'Demo antibody'},
+      {id:uid(),marker:'CD62L',clone:'clone X',fluor:'BV421',laser:'405',tube:'管A',brand:'Demo Brand',inHand:false,validated:false,need:false,note:'Demo antibody'},
+      {id:uid(),marker:'CD44',clone:'clone X',fluor:'BV711',laser:'405',tube:'管A',brand:'Demo Brand',inHand:false,validated:false,need:false,note:'Demo antibody'},
+      {id:uid(),marker:'Ki-67',clone:'clone X',fluor:'PE',laser:'561',tube:'管D',brand:'Demo Brand',inHand:false,validated:false,need:true,note:'Demo antibody'},
+      {id:uid(),marker:'Live-Dead',clone:'—',fluor:'APC-eFluor780',laser:'638',tube:'管A',brand:'Demo Brand',inHand:true,validated:false,need:false,note:'Demo viability dye'},
+    ],
+    mice:[],
+    breeders:[],
+    litters:[],
+    orders:[
+      {id:uid(),name:'Demo Reagent A',catno:'DEMO-001',brand:'Demo Brand',spec:'100 mL',price:100,qty:2,orderDate:'2026-08-06',status:'已下单',note:'Demo order'},
+      {id:uid(),name:'Demo Reagent B',catno:'DEMO-002',brand:'Demo Brand',spec:'50 mg',price:150,qty:1,orderDate:'2026-08-06',status:'已下单',note:'Demo order'},
+    ],
+    refs:[
+      {id:uid(),title:'Smith J et al. (2023) A demo paper on T cell biology',authors:'Smith J et al.',year:'2023',journal:'Nature',tag:'核心',status:'已读',note:'Demo reference for open-source.'},
+      {id:uid(),title:'Lee K et al. (2022) A demo methods paper',authors:'Lee K et al.',year:'2022',journal:'Cell',tag:'核心',status:'在读',note:'Demo reference for open-source.'},
+      {id:uid(),title:'Wang Y et al. (2021) A demo review',authors:'Wang Y et al.',year:'2021',journal:'Immunity',tag:'核心',status:'未读',note:'Demo reference for open-source.'},
+    ],
+    writings:[
+      {id:uid(),name:'Demo Figure 初稿',type:'论文 Figure',deadline:'2026-09-30',cur:0,total:6,unit:'个 panel',note:'Demo writing task for open-source.'},
+      {id:uid(),name:'Demo 结果文字',type:'论文章节',deadline:'2026-10-15',cur:0,total:1500,unit:'字',note:'Demo writing task for open-source.'},
+    ],
+    subs:[],
+    outputs:[],
+    ideas:[
+      {id:uid(),text:'Demo research question 1: 目标分子的功能特异性如何验证？',tag:'研究问题',done:false,date:'2026-08-05'},
+      {id:uid(),text:'Demo research question 2: 跨模型复现的样本量如何设计？',tag:'研究问题',done:false,date:'2026-08-04'},
+    ],
+    reviews:[
+      {id:uid(),type:'daily',date:'2026-08-05',
+       done:'完成 demo 实验方案修订\n完成工作台初始数据搭建',
+       todo:'整理 demo 试剂库存\n排期 demo 预实验',
+       note:'Demo daily review for open-source.'},
+    ],
+  };
+}
+
+let S;
+try { S = JSON.parse(localStorage.getItem(LS_KEY)) || seed(); } catch(e){ S = seed(); }
+if(!S.ui) S.ui = {mod:'today',theme:'light'};
+if(!S.orders) S.orders = [];
+if(!S.mice) S.mice = [];
+if(!S.breeders) S.breeders = [];
+if(!S.litters) S.litters = [];
+if(!S.taxonomy) S.taxonomy = {};
+if(!S.protocols) S.protocols = [];
+if(!S.panels) S.panels = [];
+ensureReagentInventory(S);
+/* 一次性注入：Protocol 库种子数据（demo，已脱敏） */
+if(!localStorage.getItem('_protoV1') && S.protocols.length===0){
+  const _pseed=[];
+  _pseed.forEach(p=>{p.id=uid();S.protocols.push(p);});
+  localStorage.setItem('_protoV1','1');
+  save();
+}
+/* 一次性注入：给已有实验卡片补 protocol 字段（demo） */
+if(!localStorage.getItem('_expProtoV1')){
+  const _ep={};
+  S.experiments.forEach(e=>{if(!e.protocol&&_ep[e.code])e.protocol=_ep[e.code];});
+  localStorage.setItem('_expProtoV1','1');
+  save();
+}
+/* 一次性注入：代谢 protocol（demo，已脱敏） */
+if(!localStorage.getItem('_protoV2')){
+  const _p2=[];
+  _p2.forEach(p=>{p.id=uid();const ex=S.protocols.find(x=>x.code===p.code);if(!ex)S.protocols.push(p);else Object.assign(ex,p);});
+  localStorage.setItem('_protoV2','1');
+  save();
+}
+/* 一次性注入：流式抗体到货（demo，已脱敏） */
+if(!localStorage.getItem('_reagentArrivalV1')){
+  const _arrived=[];
+  S.antibodies.forEach(a=>{
+    const cn=(a.brand||'').toLowerCase();
+    _arrived.forEach(catno=>{
+      if(cn.includes(catno.toLowerCase())){a.inHand=true;a.need=false;a.note=(a.note||'')+'；✅ 8/11 到货';}
+    });
+  });
+  S.orders.forEach(o=>{
+    if(o.catno&&_arrived.includes(o.catno)){o.status='已到货';o.note=(o.note||'')+'；✅ 8/11 到货';}
+  });
+  localStorage.setItem('_reagentArrivalV1','1');
+  save();
+}
+/* 一次性注入：P08 代谢药物储备液配制方案（demo，已脱敏） */
+if(!localStorage.getItem('_protoV3')){
+  const _p8={};
+  const ex=S.protocols.find(x=>x.code==='P08');
+  if(!ex)S.protocols.push(_p8);else Object.assign(ex,_p8);
+  localStorage.setItem('_protoV3','1');
+  save();
+}
+/* 一次性注入：实验室存量试剂（demo，已脱敏） */
+if(!localStorage.getItem('_reagentLabV1')){
+  const _lab=[];
+  _lab.forEach(x=>{
+    if(!S.reagentInventory.find(r=>String(r.catno||'').toLowerCase()===String(x.catno||'').toLowerCase())){
+      S.reagentInventory.push(x);
+    }
+  });
+  localStorage.setItem('_reagentLabV1','1');
+  save();
+}
+/* 一次性注入：P09 预实验 Protocol + E9 代谢实验（demo，已脱敏） */
+if(!localStorage.getItem('_protoP09E9V1') || !S.protocols.some(p=>p.code==='P09') || !S.experiments.some(e=>e.code==='E9')){
+  const _p9={};
+  const ex9=S.protocols.find(x=>x.code==='P09');
+  if(!ex9)S.protocols.push(_p9);else Object.assign(ex9,_p9);
+  /* E9 代谢实验 */
+  if(!S.experiments.find(e=>e.code==='E9')){
+    S.experiments.push({id:uid(),code:'E9',name:'代谢功能检测（demo）',line:'主线D 机制验证',status:'进行中',start:'2026-08-14',end:'2026-08-14',readouts:'代谢相关读出（demo）',figure:'Fig.7',protocol:'',note:'Demo experiment E9.'});
+  }
+  /* P05 补 Cell-Tak 包被到 materials */
+  const p5=S.protocols.find(x=>x.code==='P05');
+  if(p5 && !p5.materials.includes('Cell-Tak')){
+    p5.materials=p5.materials+'\nCell-Tak (Corning #354240, 1.0 mg/mL)\nNaHCO₃ buffer 0.1M (Cell-Tak 包被用)\n⚠️ Cell-Tak 包被：22.4 μg/mL 工作液，每孔 25μL，室温 20min，水洗×2（Agilent 官方 5991-7153EN）';
+    p5.critical=p5.critical+'\nCell-Tak 包被按 Agilent 官方：22.4 μg/mL 工作液+25μL/孔（不要按面积算，不要用 PBS 稀释）';
+  }
+  localStorage.setItem('_protoP09E9V1','1');
+  save();
+}
+/* 一次性注入：P10 Pan-Naive T 分选 Protocol（demo，已脱敏） */
+if(!localStorage.getItem('_protoP10PanNaiveV1')){
+  const _p10={};
+  if(!S.protocols.some(p=>p.code==='P10'))S.protocols.push(_p10);
+  const _p9ref=S.protocols.find(p=>p.code==='P09');
+  if(_p9ref&&_p9ref.steps){
+    _p9ref.steps=_p9ref.steps
+      .replace('09:00-10:00 脾+LN→单细胞→RBC 裂解→计数','09:00-10:00 脾脏→单细胞（70μm）→300×g 10min→计数；按 #19848A 官方说明不做氯化铵/ACK 裂红')
+      .replace('10:00-10:45 EasySep Pan-Naive T 分选（FcR Blocker→T Cell Cocktail→Memory Depletion→RapidSpheres 50001→磁选）','10:00-10:45 按 P10 完成 EasySep Pan-Naïve T 分选（根据初始样本体积等比例加样）');
+    if(!String(_p9ref.note||'').includes('分选细节见 P10'))_p9ref.note=(_p9ref.note||'')+'\nPan-Naïve T 分选细节见 P10（#19848A，FcR Blocker 格式）。';
+  }
+  const _e9ref=S.experiments.find(e=>e.code==='E9');
+  if(_e9ref&&_e9ref.protocol==='P09')_e9ref.protocol='P09+P10';
+  localStorage.setItem('_protoP10PanNaiveV1','1');
+  save();
+}
+ensureFigureModules(S);
+/* 一次性注入：鼠笼卡片盘点（demo，已脱敏） */
+const MICE_INJECT_V1 = [];
+if(!S._miceInjectedV1){
+  const have = new Set(S.mice.map(m=>m.tag));
+  MICE_INJECT_V1.forEach(m=>{ if(!have.has(m.tag)) S.mice.push(Object.assign({id:uid(),bg:'',}, m)); });
+  S._miceInjectedV1 = true;
+}
+/* 一次性注入：流式抗体库存表（demo，已脱敏） */
+const AB_UPDATE_V1 = {};
+const AB_INJECT_V1 = [];
+const IDEA_INJECT_V1 = {};
+if(!S._abInjectedV1){
+  S.antibodies.forEach(a=>{ const u = AB_UPDATE_V1[a.marker]; if(u) Object.assign(a, u); });
+  const have = new Set(S.antibodies.map(a=>a.marker+'|'+a.fluor));
+  AB_INJECT_V1.forEach(a=>{ if(!have.has(a.marker+'|'+a.fluor)) S.antibodies.push(Object.assign({id:uid()}, a)); });
+  if(!S.ideas.some(i=>i.text===IDEA_INJECT_V1.text)) S.ideas.unshift(Object.assign({id:uid()}, IDEA_INJECT_V1));
+  S._abInjectedV1 = true;
+}
+/* 一次性注入 v2：第二次下单+新增抗体（demo，已脱敏） */
+const ORDER_INJECT_V2 = [];
+const AB_INJECT_V2 = [];
+const IDEA_INJECT_V2 = {};
+const IDEA_INJECT_V3 = {};
+if(!S._v2Injected){
+  // 1) 补 5 单
+  const haveOrd = new Set(S.orders.map(o=>o.catno||o.name));
+  ORDER_INJECT_V2.forEach(o=>{ if(!haveOrd.has(o.catno||o.name)) S.orders.push(Object.assign({id:uid()}, o)); });
+  // 2) 补 5 个 marker（去重 marker+fluor）
+  const haveAb = new Set(S.antibodies.map(a=>a.marker+'|'+a.fluor));
+  AB_INJECT_V2.forEach(a=>{ if(!haveAb.has(a.marker+'|'+a.fluor)) S.antibodies.push(Object.assign({id:uid()}, a)); });
+  // 3) 改 v2 CD44 从 FITC 到 BV711（如有）
+  S.antibodies.forEach(a=>{
+    if(a.marker==='CD44' && a.tube==='管A' && a.fluor==='FITC'){
+      a.fluor='BV711'; a.laser='405'; a.brand='eBioscience 407-0441-82';
+      a.note='demo note: BV711 释放 488 给 CD71；Demo Cytometer 405 nm';
+    }
+    if(a.marker==='CD62L' && a.tube==='管A' && a.fluor==='BV605'){
+      a.note=(a.note||'')+'；另备 APC 版 (17-0621-82) 8/6 已下单，638 激光';
+    }
+  });
+  // 4) Ki-67 / 7-AAD 旧订单加库存提示
+  S.orders.forEach(o=>{
+    if(o.name && o.name.includes('Ki-67')) o.note = (o.note||'') + ' | ⚠️ 库存表 PE-Ki-67 在 D3，核对余量后可能可取消';
+    if(o.name && o.name.includes('7-AAD')) o.note = (o.note||'') + ' | ⚠️ 库存表 7-AAD 在 J1，核对余量后可能可取消';
+  });
+  // 5) 两条关键想法入库
+  if(!S.ideas.some(i=>i.text===IDEA_INJECT_V2.text)) S.ideas.unshift(Object.assign({id:uid()}, IDEA_INJECT_V2));
+  if(!S.ideas.some(i=>i.text===IDEA_INJECT_V3.text)) S.ideas.unshift(Object.assign({id:uid()}, IDEA_INJECT_V3));
+  S._v2Injected = true;
+}
+/* v3：位点决策已定（demo，已脱敏） */
+const IDEA_V3_CONCLUSION = '';
+if(!S._v3Injected){
+  // 把 v2 里那条待决 idea 替换为结论版
+  const idx = S.ideas.findIndex(i=>i.tag==='关键决策' && i.text.startsWith('⚠️ p-S6'));
+  if(idx>=0){ S.ideas[idx].text = IDEA_V3_CONCLUSION; S.ideas[idx].tag='已决事项'; }
+  else if(!S.ideas.some(i=>i.text===IDEA_V3_CONCLUSION)){ S.ideas.unshift(Object.assign({id:uid(),text:IDEA_V3_CONCLUSION,tag:'已决事项',done:false,date:'2026-08-06'})); }
+  // 抗体库两条 pS6 更新角色
+  S.antibodies.forEach(a=>{
+    if(a.marker==='pS6 (S240/244)'){
+      a.note='✅ 主线主读出（E2/Fig.6B 用）；mTORC1-S6K 特异位点，雷帕霉素敏感；CST D68F8-PE #14236 或 BD N4-41-PE #560430（均流式验证、鼠反应性）；仍需采购或确认"待确认"那支位点';
+      a.need=true;
+    }
+    if(a.marker==='pS6 (Ser235/Ser236)'){
+      a.note='⚠️ 8/6 已下单但位点非主线所需：S235/236 同时被 ERK-p90RSK 磷酸化，不能单独支撑 mTORC1 claim。处理：优先退换→改订 CST #14236 / BD #560430；退不了则留作 E3 激活态总 S6 磷酸化辅助读出';
+    }
+  });
+  // 订单 note 更新
+  S.orders.forEach(o=>{
+    if(o.catno==='17-9007-42'){ o.note='⚠️ 位点 S235/236 非主线所需（主线需 S240/244）；建议退换→CST D68F8-PE #14236 或 BD N4-41-PE #560430；退不了留作 E3 辅助读出'; }
+  });
+  S._v3Injected = true;
+}
+/* EVC 笼具批次（demo，已脱敏） */
+const MICE_INJECT_EVC = [];
+if(!S._miceEVC){
+  S.mice.forEach(m=>{ if(!m.loc) m.loc='IVC'; });
+  const have = new Set(S.mice.map(m=>m.tag));
+  MICE_INJECT_EVC.forEach(m=>{ if(!have.has(m.tag)) S.mice.push(Object.assign({id:uid(),bg:'',litter:''}, m)); });
+  S._miceEVC = true;
+}
+ensureMouseColony(S);
+function save(){ localStorage.setItem(LS_KEY, JSON.stringify(S)); }
+save();
+
+/* ================= ui framework ================= */
+const MODULES = [
+  {id:'today',icon:'📅',label:'今日科研'},
+  {id:'calendar',icon:'🗓️',label:'科研日历'},
+  {id:'projects',icon:'🧪',label:'研究项目'},
+  {id:'experiments',icon:'🔬',label:'实验中心'},
+  {id:'protocols',icon:'📐',label:'Protocol 库'},
+  {id:'antibodies',icon:'💉',label:'流式抗体库'},
+  {id:'orders',icon:'🧾',label:'试剂订购'},
+  {id:'reagents',icon:'🧴',label:'试剂库存'},
+  {id:'mice',icon:'🐭',label:'小鼠统计'},
+  {id:'refs',icon:'📚',label:'我的文献库'},
+  {id:'writing',icon:'✍️',label:'写作中心'},
+  {id:'ideas',icon:'💭',label:'学术资料库'},
+  {id:'subs',icon:'📤',label:'投稿管理'},
+  {id:'outputs',icon:'🏆',label:'学术产出'},
+  {id:'review',icon:'📝',label:'科研复盘'},
+  {id:'settings',icon:'⚙️',label:'系统设置'},
+];
+const MODULE_SUB = {
+  today:'任务 · 日程 · 一览', calendar:'按日期查看任务与实验安排',
+  projects:'课题 · 论文 · 合作研究', experiments:'实验设计 · 状态 · 读出 · 对应 Figure',
+  protocols:'固定方案 · 步骤 · 条件 · 版本管理',
+  antibodies:'库存 · Panel 配色 · 采购清单', refs:'文献 · 支持 BibTeX/RIS 思路的标签管理',
+  orders:'已下单试剂 · 到货跟踪 · 报账统计',
+  reagents:'分类 · 数量 · 批号 · 有效期 · 收货单',
+  mice:'种鼠组合 · 产崽/窝次 · 子代/笼位 · 数量核验',
+  writing:'Figure · 章节 · 综述的写作进度', ideas:'想法 · 研究问题 · 科研诚信备忘',
+  subs:'看板视图 · 拖动切换状态（点卡片编辑）', outputs:'已发表 · 已录用 · 会议报告',
+  review:'日复盘 · 周复盘 · 月复盘', settings:'数据管理 · 偏好'
+};
+
+function badgeFor(id){
+  const t = todayStr();
+  switch(id){
+    case 'today': return S.tasks.filter(x=>x.date===t && !x.done).length || '';
+    case 'projects': return S.projects.filter(p=>p.status==='进行中').length || '';
+    case 'experiments': return S.experiments.filter(e=>e.status==='进行中').length || '';
+    case 'protocols': return (S.protocols||[]).filter(p=>p.status==='draft').length || '';
+    case 'antibodies': return S.antibodies.filter(a=>a.need && !a.inHand).length || '';
+    case 'orders': return S.orders.filter(o=>o.status!=='已报账').length || '';
+    case 'reagents': return (S.reagentInventory||[]).length || '';
+    case 'mice': {
+      const known=(S.mice||[]).filter(m=>m.status==='在养').reduce((n,m)=>n+(Number(m.count)||0),0);
+      return known || '';
+    }
+    case 'refs': return S.refs.length || '';
+    case 'writing': return S.figures.length || '';
+    case 'ideas': return S.ideas.filter(i=>!i.done).length || '';
+    case 'subs': return S.subs.filter(s=>!['已发表','已录用'].includes(s.status)).length || '';
+    default: return '';
+  }
+}
+
+function renderDrawer(){
+  document.getElementById('drawer-nav').innerHTML = MODULES.map(m=>
+    `<a class="${S.ui.mod===m.id?'active':''}" onclick="go('${m.id}')">
+       <span>${m.icon}</span><span>${m.label}</span>
+       ${badgeFor(m.id)?`<span class="badge">${badgeFor(m.id)}</span>`:''}
+     </a>`).join('');
+}
+function go(mod){ S.ui.mod = mod; save(); toggleDrawer(false); render(); }
+function toggleDrawer(show){
+  document.getElementById('drawer').classList.toggle('show', show);
+  document.getElementById('overlay').classList.toggle('show', show);
+}
+function toggleTheme(dark){
+  S.ui.theme = dark ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', S.ui.theme);
+  save();
+}
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 1800);
+}
+
+/* ---------- generic form modal ---------- */
+const SCHEMAS = {
+  task:{title:'任务',coll:'tasks',fields:[
+    {k:'title',label:'任务内容',type:'text',req:1},
+    {k:'date',label:'日期',type:'date'},
+    {k:'time',label:'时间（如 09:30-11:00）',type:'text'},
+    {k:'proj',label:'所属项目',type:'text'},
+    {k:'prio',label:'优先级',type:'select',opts:['紧急','重要','普通']}]},
+  project:{title:'研究项目',coll:'projects',fields:[
+    {k:'name',label:'项目名称',type:'text',req:1},
+    {k:'type',label:'类型',type:'select',opts:['博士课题','期刊论文','会议','合作研究','其他']},
+    {k:'prio',label:'优先级',type:'select',opts:['紧急且重要','重要不紧急','紧急不重要','低优先级']},
+    {k:'status',label:'状态',type:'select',opts:['未开始','进行中','已完成','搁置']},
+    {k:'start',label:'开始日期',type:'date'},
+    {k:'end',label:'结束日期',type:'date'},
+    {k:'progress',label:'完成度（0-100）',type:'number'},
+    {k:'note',label:'备注',type:'textarea'}]},
+  experiment:{title:'实验',coll:'experiments',fields:[
+    {k:'code',label:'编号（如 E1）',type:'text',req:1},
+    {k:'name',label:'实验名称',type:'text',req:1},
+    {k:'line',label:'所属主线',type:'select',opts:['主线A 表型确认','主线B 功能验证','主线C 因果验证','主线D 机制验证','跨模型复现','特异性验证','QC','其他']},
+    {k:'status',label:'状态',type:'select',opts:['未开始','进行中','已完成']},
+    {k:'start',label:'开始日期',type:'date'},
+    {k:'end',label:'结束日期',type:'date'},
+    {k:'readouts',label:'核心读出',type:'textarea'},
+    {k:'figure',label:'对应 Figure',type:'text'},
+    {k:'protocol',label:'关联 Protocol（如 P01）',type:'text'},
+    {k:'note',label:'备注',type:'textarea'}]},
+  protocol:{title:'协议',coll:'protocols',fields:[
+    {k:'code',label:'编号（如 P01）',type:'text',req:1},
+    {k:'title',label:'协议标题',type:'text',req:1},
+    {k:'linkedExps',label:'关联实验',type:'text'},
+    {k:'version',label:'版本',type:'text'},
+    {k:'status',label:'状态',type:'select',opts:['draft','verified','locked']},
+    {k:'purpose',label:'目的',type:'textarea'},
+    {k:'materials',label:'试剂 / 设备（每行一条）',type:'textarea'},
+    {k:'steps',label:'步骤（每行一条：时间 / 温度 / 体积）',type:'textarea'},
+    {k:'critical',label:'关键参数 / 注意事项',type:'textarea'},
+    {k:'note',label:'备注',type:'textarea'}]},
+  antibody:{title:'抗体/试剂',coll:'antibodies',fields:[
+    {k:'marker',label:'Marker / 试剂名',type:'text',req:1},
+    {k:'clone',label:'克隆号',type:'text'},
+    {k:'fluor',label:'荧光',type:'text'},
+    {k:'laser',label:'激光（nm）',type:'text'},
+    {k:'brand',label:'品牌/货号',type:'text'},
+    {k:'inHand',label:'在手',type:'checkbox'},
+    {k:'validated',label:'已验证',type:'checkbox'},
+    {k:'need',label:'需采购',type:'checkbox'},
+    {k:'note',label:'备注',type:'textarea'}]},
+  order:{title:'订购试剂',coll:'orders',fields:[
+    {k:'name',label:'试剂名称',type:'text',req:1},
+    {k:'catno',label:'货号',type:'text'},
+    {k:'brand',label:'品牌',type:'text'},
+    {k:'spec',label:'规格',type:'text'},
+    {k:'price',label:'单价（¥）',type:'number'},
+    {k:'qty',label:'数量',type:'number'},
+    {k:'orderDate',label:'下单日期',type:'date'},
+    {k:'status',label:'状态',type:'select',opts:['已下单','已到货','已报账']},
+    {k:'note',label:'备注（发票号/报销批次等）',type:'textarea'}]},
+  reagent:{title:'库存试剂',coll:'reagentInventory',fields:[
+    {k:'name',label:'试剂名称',type:'text',req:1},
+    {k:'category',label:'分类',type:'select',opts:['代谢/功能小分子','缓冲液/基础试剂','转染/转导试剂','流式抗体','其他/待分类']},
+    {k:'brand',label:'品牌',type:'text'},
+    {k:'catno',label:'货号',type:'text',req:1},
+    {k:'spec',label:'规格',type:'text'},
+    {k:'quantity',label:'当前数量',type:'number',blank:1},
+    {k:'unit',label:'单位',type:'select',opts:['瓶','支','盒','管','袋','其他']},
+    {k:'unitPrice',label:'单价（¥）',type:'number',blank:1},
+    {k:'amount',label:'金额（¥）',type:'number',blank:1},
+    {k:'receiptId',label:'收货单编号',type:'text'},
+    {k:'lot',label:'批号',type:'text'},
+    {k:'expiry',label:'有效期',type:'date'},
+    {k:'location',label:'存放位置',type:'text'},
+    {k:'storage',label:'保存温度/条件',type:'text'},
+    {k:'status',label:'状态',type:'select',opts:['在库','低库存','已用完','停用','待核验']},
+    {k:'note',label:'备注',type:'textarea'}]},
+  receipt:{title:'收货单',coll:'reagentReceipts',fields:[
+    {k:'date',label:'收货日期',type:'date',req:1},
+    {k:'supplier',label:'供应商',type:'text'},
+    {k:'buyer',label:'订货人',type:'text'},
+    {k:'total',label:'合计金额（¥）',type:'number',blank:1},
+    {k:'sourceFile',label:'原图文件名',type:'text'},
+    {k:'sourceHash',label:'原图 SHA-256',type:'text'},
+    {k:'note',label:'备注',type:'textarea'}]},
+  mouse:{title:'小鼠',coll:'mice',fields:[
+    {k:'tag',label:'鼠号/耳号',type:'text',req:1},
+    {k:'loc',label:'笼位系统',type:'select',opts:['IVC','EVC']},
+    {k:'role',label:'记录类型',type:'select',opts:['子代','实验鼠','种鼠','待分类']},
+    {k:'count',label:'当前数量（只；不确定可留空）',type:'number',blank:1},
+    {k:'genotype',label:'基因型',type:'select',opts:['WT','KO','Het','其他']},
+    {k:'sex',label:'性别',type:'select',opts:['雄','雌','混']},
+    {k:'dob',label:'出生日期',type:'date'},
+    {k:'bg',label:'背景（如 C57BL/6）',type:'text'},
+    {k:'breederCode',label:'种鼠组合编号',type:'text'},
+    {k:'litter',label:'窝次/子代批次号',type:'text'},
+    {k:'quality',label:'数量与日期核验',type:'select',opts:['待核验','已核验']},
+    {k:'status',label:'状态',type:'select',opts:['在养','已使用','已淘汰']},
+    {k:'assigned',label:'分配实验（如 E1/E2，8/9 取材）',type:'text'},
+    {k:'note',label:'备注',type:'textarea'}]},
+  breeder:{title:'种鼠组合',coll:'breeders',fields:[
+    {k:'code',label:'种鼠组合编号',type:'text',req:1},
+    {k:'loc',label:'笼位系统',type:'select',opts:['IVC','EVC']},
+    {k:'cross',label:'交配组合/基因型',type:'text',req:1},
+    {k:'sireTag',label:'父鼠号（可多只）',type:'text'},
+    {k:'damTag',label:'母鼠号（可多只）',type:'text'},
+    {k:'maleCount',label:'种公数量',type:'number',blank:1},
+    {k:'femaleCount',label:'种母数量',type:'number',blank:1},
+    {k:'matingDate',label:'配种日期',type:'date'},
+    {k:'status',label:'状态',type:'select',opts:['在繁','待配','暂停','退役']},
+    {k:'note',label:'备注',type:'textarea'}]},
+  litter:{title:'产崽/窝次',coll:'litters',fields:[
+    {k:'code',label:'窝次编号',type:'text',req:1},
+    {k:'breederCode',label:'种鼠组合编号',type:'text',req:1},
+    {k:'deliveryDate',label:'产崽日期',type:'date',req:1},
+    {k:'birthDate',label:'子代出生日期（通常同产崽日期）',type:'date'},
+    {k:'bornCount',label:'产崽数量',type:'number',blank:1},
+    {k:'aliveCount',label:'当前存活数量',type:'number',blank:1},
+    {k:'weanedCount',label:'离乳数量',type:'number',blank:1},
+    {k:'maleCount',label:'雄性数量',type:'number',blank:1},
+    {k:'femaleCount',label:'雌性数量',type:'number',blank:1},
+    {k:'genotype',label:'子代基因型/鉴定摘要',type:'text'},
+    {k:'status',label:'窝次状态',type:'select',opts:['哺乳中','待鉴定','已离乳','已结束']},
+    {k:'note',label:'死亡、弃仔、鉴定或分笼备注',type:'textarea'}]},
+  ref:{title:'文献',coll:'refs',fields:[
+    {k:'title',label:'标题',type:'text',req:1},
+    {k:'authors',label:'作者',type:'text'},
+    {k:'year',label:'年份',type:'text'},
+    {k:'journal',label:'期刊/来源',type:'text'},
+    {k:'tag',label:'标签',type:'text'},
+    {k:'status',label:'阅读状态',type:'select',opts:['未读','在读','已读']},
+    {k:'note',label:'笔记',type:'textarea'}]},
+  writing:{title:'写作项',coll:'writings',fields:[
+    {k:'name',label:'名称',type:'text',req:1},
+    {k:'type',label:'类型',type:'select',opts:['论文章节','论文 Figure','摘要','综述','基金','其他']},
+    {k:'deadline',label:'截止日期',type:'date'},
+    {k:'cur',label:'当前进度（数值）',type:'number'},
+    {k:'total',label:'目标总量（数值）',type:'number'},
+    {k:'unit',label:'单位（如 字 / 个 panel）',type:'text'},
+    {k:'note',label:'备注',type:'textarea'}]},
+  sub:{title:'投稿',coll:'subs',fields:[
+    {k:'title',label:'稿件标题',type:'text',req:1},
+    {k:'target',label:'目标期刊/会议',type:'text'},
+    {k:'type',label:'类型',type:'select',opts:['期刊','会议','其他']},
+    {k:'status',label:'状态',type:'select',opts:['准备中','已投稿','审稿中','返修','已录用','已发表']},
+    {k:'deadline',label:'关键日期/截止',type:'date'},
+    {k:'note',label:'备注',type:'textarea'}]},
+  output:{title:'学术成果',coll:'outputs',fields:[
+    {k:'title',label:'标题',type:'text',req:1},
+    {k:'type',label:'类型',type:'select',opts:['期刊论文','会议论文','会议报告','海报','其他']},
+    {k:'venue',label:'期刊/会议',type:'text'},
+    {k:'date',label:'日期',type:'date'},
+    {k:'status',label:'状态',type:'select',opts:['已发表','已录用','在审','其他']},
+    {k:'note',label:'CV 描述',type:'textarea'}]},
+  idea:{title:'想法/资料',coll:'ideas',fields:[
+    {k:'text',label:'内容',type:'textarea',req:1},
+    {k:'tag',label:'标签',type:'select',opts:['研究问题','待确认','科研诚信','灵感','文献线索','其他']},
+    {k:'done',label:'已处理',type:'checkbox'}]},
+  review:{title:'复盘',coll:'reviews',fields:[
+    {k:'type',label:'类型',type:'select',opts:['daily','weekly','monthly']},
+    {k:'date',label:'日期',type:'date',req:1},
+    {k:'done',label:'今日/本期完成（每行一条）',type:'textarea'},
+    {k:'todo',label:'待解决 / 下期继续（每行一条）',type:'textarea'},
+    {k:'note',label:'问题、卡点、反思',type:'textarea'}]},
+};
+const MOD2SCHEMA = {today:'task',calendar:'task',projects:'project',experiments:'experiment',protocols:'protocol',
+  antibodies:'antibody',orders:'order',reagents:'reagent',mice:'mouse',refs:'ref',writing:'writing',ideas:'idea',subs:'sub',outputs:'output',review:'review'};
+
+function addForModule(){
+  const sk = MOD2SCHEMA[S.ui.mod];
+  if(!sk) return toast('该模块无可新建项');
+  openForm(sk, null);
+}
+function categoryKey(sk, f){ return sk+'.'+f.k; }
+function categoryOptions(sk, f){
+  const saved=S.taxonomy&&S.taxonomy[categoryKey(sk,f)];
+  return Array.isArray(saved)&&saved.length ? saved : (f.opts||[]);
+}
+function openCategoryManager(){
+  const sk=MOD2SCHEMA[S.ui.mod], sc=SCHEMAS[sk];
+  const fields=sc&&sc.fields.filter(f=>Array.isArray(f.opts)&&f.opts.length);
+  if(!fields||!fields.length) return toast('本页没有可编辑的分类');
+  const root=document.getElementById('modal-root');
+  root.innerHTML=`<div class="m-bg" onclick="closeModal()"></div>
+    <div class="m-box"><h3>编辑${sc.title}分类</h3>
+      ${fields.map(f=>`<div class="f-row"><label>${esc(f.label)}</label><textarea id="cat_${f.k}" rows="2" placeholder="用逗号或换行分隔">${esc(categoryOptions(sk,f).join('\n'))}</textarea></div>`).join('')}
+      <div class="m-actions"><button class="btn ghost" onclick="closeModal()">取消</button><button class="btn" onclick="saveCategoryManager('${sk}')">保存分类</button></div>
+    </div>`;
+  root.classList.add('show');
+}
+function saveCategoryManager(sk){
+  const sc=SCHEMAS[sk], fields=sc.fields.filter(f=>Array.isArray(f.opts)&&f.opts.length);
+  const next=Object.assign({},S.taxonomy||{});
+  for(const f of fields){
+    const raw=document.getElementById('cat_'+f.k).value;
+    const values=[...new Set(raw.split(/[\n,，]/).map(x=>x.trim()).filter(Boolean))];
+    if(!values.length){toast('请至少保留一项：'+f.label);return;}
+    next[categoryKey(sk,f)]=values;
+  }
+  S.taxonomy=next;save();closeModal();render();toast('分类已保存');
+}
+function openForm(sk, item){
+  const sc = SCHEMAS[sk];
+  const root = document.getElementById('modal-root');
+  const fields = sc.fields.map(f=>{
+    const v = item ? (item[f.k]??'') : (f.type==='checkbox'?false:(f.type==='number'?(f.blank?'':0):(f.k==='date'?todayStr():(f.type==='select'?categoryOptions(sk,f)[0]:''))));
+    if(f.type==='select'){
+      const opts=categoryOptions(sk,f), values=opts.includes(v)?opts:[v,...opts].filter(Boolean);
+      return `<div class="f-row"><label>${f.label}</label><select id="f_${f.k}">${values.map(o=>`<option ${o===v?'selected':''}>${esc(o)}</option>`).join('')}</select></div>`;
+    }
+    if(f.type==='textarea') return `<div class="f-row"><label>${f.label}</label><textarea id="f_${f.k}">${esc(v)}</textarea></div>`;
+    if(f.type==='checkbox') return '';
+    return `<div class="f-row"><label>${f.label}</label><input id="f_${f.k}" type="${f.type==='number'?'number':(f.type==='date'?'date':'text')}" value="${esc(v)}"></div>`;
+  }).join('');
+  const checks = sc.fields.filter(f=>f.type==='checkbox').map(f=>
+    `<label><input type="checkbox" id="f_${f.k}" ${item&&item[f.k]?'checked':''}> ${f.label}</label>`).join('');
+  root.innerHTML = `<div class="m-bg" onclick="closeModal()"></div>
+    <div class="m-box"><h3>${item?'编辑':'新建'}${sc.title}</h3>${fields}
+    ${checks?`<div class="f-row"><div class="f-check">${checks}</div></div>`:''}
+    <div class="m-actions">
+      <button class="btn ghost" onclick="closeModal()">取消</button>
+      <button class="btn" onclick="submitForm('${sk}','${item?item.id:''}')">保存</button>
+    </div></div>`;
+  root.classList.add('show');
+}
+function closeModal(){ document.getElementById('modal-root').classList.remove('show'); }
+function submitForm(sk, id){
+  const sc = SCHEMAS[sk];
+  const obj = {};
+  for(const f of sc.fields){
+    const el = document.getElementById('f_'+f.k);
+    if(!el) continue;
+    obj[f.k] = f.type==='checkbox' ? el.checked : (f.type==='number' ? (f.blank&&el.value.trim()===''?null:(Number(el.value)||0)) : el.value.trim());
+    if(f.req && !obj[f.k]){ toast('请填写：'+f.label); return; }
+  }
+  if(sk==='idea' && !obj.date) obj.date = todayStr();
+  if(sk==='litter' && !obj.birthDate) obj.birthDate = obj.deliveryDate;
+  if(id){
+    const arr = S[sc.coll]; const i = arr.findIndex(x=>x.id===id);
+    if(i>=0) arr[i] = Object.assign({}, arr[i], obj);
+  } else {
+    obj.id = uid();
+    if(sk==='task') obj.done = false;
+    S[sc.coll].unshift(obj);
+  }
+  save(); closeModal(); render(); toast('已保存');
+}
+function delItem(coll, id){
+  if(!confirm('确定删除？')) return;
+  S[coll] = S[coll].filter(x=>x.id!==id);
+  save(); render(); toast('已删除');
+}
+function toggleTask(id){
+  const t = S.tasks.find(x=>x.id===id); if(t){ t.done=!t.done; save(); render(); }
+}
+function toggleAb(id, key){
+  const a = S.antibodies.find(x=>x.id===id); if(a){ a[key]=!a[key]; save(); render(); }
+}
+
+/* ================= views ================= */
+function fmtDate(d){
+  if(!d) return '';
+  const dt = new Date(d+'T00:00:00');
+  const wk = ['周日','周一','周二','周三','周四','周五','周六'][dt.getDay()];
+  return d.slice(5).replace('-','/') + ' ' + wk;
+}
+function prioTag(p){
+  const map = {'紧急':'red','紧急且重要':'red','重要':'amber','重要不紧急':'amber','紧急不重要':'blue','普通':'gray','低优先级':'gray'};
+  return `<span class="tag ${map[p]||'gray'}">${esc(p)}</span>`;
+}
+function statusTag(s){
+  const map = {'进行中':'green','已完成':'gray','未开始':'amber','计划中':'blue','搁置':'gray'};
+  return `<span class="tag ${map[s]||'gray'}">${esc(s)}</span>`;
+}
+function taskHTML(t, showDate){
+  return `<div class="task">
+    <div class="cb ${t.done?'done':''}" onclick="toggleTask('${t.id}')">${t.done?'✓':''}</div>
+    <div style="flex:1">
+      <div class="tt ${t.done?'done':''}">${esc(t.title)}</div>
+      <div class="meta">${showDate&&t.date?fmtDate(t.date)+' · ':''}${t.time?esc(t.time)+' · ':''}${t.proj?esc(t.proj):''} ${prioTag(t.prio)}</div>
+    </div>
+    <button class="btn plain" onclick="openForm('task', S.tasks.find(x=>x.id==='${t.id}'))">编辑</button>
+    <button class="btn danger" onclick="delItem('tasks','${t.id}')">删</button>
+  </div>`;
+}
+
+function renderMouseColony(){
+  const section=VIEWS._msection||'animals';
+  const has=v=>v!==null&&v!==undefined&&v!==''&&Number.isFinite(Number(v));
+  const val=v=>has(v)?Number(v):0;
+  const shown=v=>has(v)?String(Number(v)):'待填';
+  const total=(arr,key)=>arr.reduce((s,x)=>s+val(x[key]),0);
+  const active=(S.mice||[]).filter(m=>m.status==='在养');
+  const activeKnown=active.filter(m=>has(m.count));
+  const activeQty=total(activeKnown,'count');
+  const unknownRows=active.length-activeKnown.length;
+  const activeBreeders=(S.breeders||[]).filter(b=>['在繁','待配'].includes(b.status));
+  const knownLitters=(S.litters||[]).filter(l=>has(l.bornCount));
+  const age=dob=>{if(!dob)return '';const w=Math.floor((new Date(todayStr())-new Date(dob))/6048e5);return w>=0?w+' 周龄':'';};
+  const tabs=`<div class="chips">
+    <div class="chip ${section==='animals'?'on':''}" onclick="VIEWS._msection='animals';render()">子代 / 笼位</div>
+    <div class="chip ${section==='breeders'?'on':''}" onclick="VIEWS._msection='breeders';render()">种鼠组合</div>
+    <div class="chip ${section==='litters'?'on':''}" onclick="VIEWS._msection='litters';render()">产崽 / 窝次</div></div>`;
+  const head=`<div class="stats">
+      <div class="stat"><div class="n">${activeKnown.length?activeQty:'—'}</div><div class="l">在养数量（已填）</div></div>
+      <div class="stat"><div class="n" style="color:var(--amber)">${unknownRows}</div><div class="l">数量待填记录</div></div>
+      <div class="stat"><div class="n" style="color:var(--accent)">${activeBreeders.length}</div><div class="l">在繁/待配组合</div></div>
+      <div class="stat"><div class="n" style="color:var(--blue)">${knownLitters.length?total(knownLitters,'bornCount'):'—'}</div><div class="l">产崽数（已填）</div></div></div>
+    ${tabs}`;
+
+  if(section==='breeders'){
+    const rows=(S.breeders||[]).map(b=>{const ls=(S.litters||[]).filter(l=>l.breederCode===b.code);return {b,ls};});
+    return head+`<div class="row" style="margin-bottom:10px"><button class="btn" onclick="openForm('breeder',null)">＋ 新增种鼠组合</button><div class="spacer"></div><span class="muted">用组合编号关联窝次与子代</span></div>
+      ${rows.length?`<div class="card" style="overflow-x:auto"><table><thead><tr><th>组合编号</th><th>交配组合</th><th>种公 / 种母</th><th>父鼠 / 母鼠</th><th>配种日期</th><th>窝次</th><th>产崽数</th><th>状态</th><th>操作</th></tr></thead><tbody>
+      ${rows.map(x=>`<tr><td><b>${esc(x.b.code)}</b><div class="muted">${esc(x.b.loc||'')}</div></td><td>${esc(x.b.cross||'—')}</td><td>${shown(x.b.maleCount)} / ${shown(x.b.femaleCount)}</td><td>父：${esc(x.b.sireTag||'—')}<br>母：${esc(x.b.damTag||'—')}</td><td>${esc(x.b.matingDate||'—')}</td><td>${x.ls.length}</td><td>${x.ls.some(l=>has(l.bornCount))?total(x.ls.filter(l=>has(l.bornCount)),'bornCount'):'待填'}</td><td><span class="tag ${x.b.status==='在繁'?'green':'gray'}">${esc(x.b.status||'')}</span></td><td style="white-space:nowrap"><button class="btn plain" onclick="openForm('breeder',S.breeders.find(v=>v.id==='${x.b.id}'))">编</button><button class="btn danger" onclick="delItem('breeders','${x.b.id}')">删</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="card"><div class="empty">暂无结构化种鼠组合；旧笼卡仍完整保留，等你核对后再录入。</div></div>'}`;
+  }
+
+  if(section==='litters'){
+    const list=[...(S.litters||[])].sort((a,b)=>String(b.deliveryDate||'').localeCompare(String(a.deliveryDate||'')));
+    return head+`<div class="row" style="margin-bottom:10px"><button class="btn" onclick="openForm('litter',null)">＋ 登记产崽 / 窝次</button><div class="spacer"></div><span class="muted">产崽日期与子代出生日期分别保存</span></div>
+      ${list.length?`<div class="card" style="overflow-x:auto"><table><thead><tr><th>窝次</th><th>种鼠组合</th><th>产崽日期</th><th>子代出生</th><th>产崽数</th><th>存活 / 离乳</th><th>雄 / 雌</th><th>基因型摘要</th><th>状态</th><th>操作</th></tr></thead><tbody>
+      ${list.map(l=>`<tr><td><b>${esc(l.code)}</b></td><td>${esc(l.breederCode||'—')}</td><td>${esc(l.deliveryDate||'—')}</td><td>${esc(l.birthDate||'—')}</td><td><b>${shown(l.bornCount)}</b></td><td>${shown(l.aliveCount)} / ${shown(l.weanedCount)}</td><td>${shown(l.maleCount)} / ${shown(l.femaleCount)}</td><td>${esc(l.genotype||'—')}</td><td><span class="tag ${l.status==='已离乳'?'green':'amber'}">${esc(l.status||'')}</span></td><td style="white-space:nowrap"><button class="btn plain" onclick="openForm('litter',S.litters.find(v=>v.id==='${l.id}'))">编</button><button class="btn danger" onclick="delItem('litters','${l.id}')">删</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="card"><div class="empty">暂无产崽/窝次记录。数量不确定时可留空。</div></div>'}`;
+  }
+
+  const gts=['WT','KO','Het','其他'];
+  const colors={'WT':'blue','KO':'red','Het':'amber','其他':'gray'};
+  const fg=VIEWS._mfg||'全部', fs=VIEWS._mfs||'在养', fl=VIEWS._mfl||'全部';
+  const sums=gts.map(gt=>{
+    const rows=active.filter(m=>m.genotype===gt),known=rows.filter(m=>has(m.count));
+    const fQty=total(known.filter(m=>m.sex==='♀'),'count'),mQty=total(known.filter(m=>m.sex==='♂'),'count');
+    const ages=known.map(m=>m.dob).filter(Boolean).map(d=>Math.floor((new Date(todayStr())-new Date(d))/6048e5)).filter(w=>w>=0);
+    return {gt,qty:total(known,'count'),fQty,mQty,known:known.length,unknown:rows.length-known.length,records:rows.length,
+      range:ages.length?Math.min(...ages)+'–'+Math.max(...ages)+' 周':'—'};
+  });
+  const list=[...(S.mice||[])].filter(m=>(fg==='全部'||m.genotype===fg)&&(fs==='全部'||m.status===fs)&&(fl==='全部'||m.loc===fl));
+  const filtChips=`<div class="chips">${['全部','在养','已使用','已淘汰'].map(x=>`<div class="chip ${fs===x?'on':''}" onclick="VIEWS._mfs='${x}';render()">${x}</div>`).join('')}
+    ${['IVC','EVC'].map(x=>`<div class="chip ${fl===x?'on':''}" onclick="VIEWS._mfl=VIEWS._mfl==='${x}'?'全部':'${x}';render()">${x}</div>`).join('')}<div class="spacer" style="flex:1"></div>
+    ${gts.map(x=>`<div class="chip ${fg===x?'on':''}" onclick="VIEWS._mfg='${x}';render()">${x}</div>`).join('')}</div>`;
+  return head+`<div class="row" style="margin-bottom:10px"><button class="btn" onclick="openForm('mouse',null)">＋ 新增子代 / 笼位</button><div class="spacer"></div><span class="muted">数量、组合编号和窝次均可后补</span></div>
+    <div class="card"><h3>基因型汇总（在养；按已填数量）</h3><div style="overflow-x:auto"><table><thead><tr><th>基因型</th><th>♀在养</th><th>♂在养</th><th>在养合计</th><th>数量待填</th><th>周龄范围</th></tr></thead><tbody>${sums.map(x=>`<tr><td><span class="tag ${colors[x.gt]||'gray'}">${esc(x.gt)}</span></td><td>${x.fQty||'—'}</td><td>${x.mQty||'—'}</td><td><b>${x.known?x.qty:'—'}</b></td><td>${x.unknown?`<span class="tag amber">${x.unknown}</span>`:'0'}</td><td class="muted">${esc(x.range)}</td></tr>`).join('')}</tbody></table></div></div>
+    ${filtChips}
+    ${list.length?`<div class="card" style="overflow-x:auto"><table><thead><tr><th>鼠号/笼卡</th><th>类型</th><th>数量</th><th>基因型</th><th>性别</th><th>出生 / 周龄</th><th>笼位</th><th>种鼠组合</th><th>窝次</th><th>核验</th><th>状态</th><th>操作</th></tr></thead><tbody>
+      ${list.map(m=>`<tr><td><b>${esc(m.tag)}</b></td><td>${esc(m.role||'待分类')}</td><td>${has(m.count)?`<b>${val(m.count)}</b>`:'<span class="tag amber">待填</span>'}</td><td><span class="tag ${colors[m.genotype]||'gray'}">${esc(m.genotype||'')}</span></td><td>${esc(m.sex||'')}</td><td>${esc(m.dob||'—')}<div class="muted">${esc(age(m.dob))}</div></td><td>${esc(m.loc||'IVC')}</td><td>${esc(m.breederCode||'—')}</td><td>${esc(m.litter||'—')}</td><td><span class="tag ${m.quality==='已核验'?'green':'amber'}">${esc(m.quality||'待核验')}</span></td><td><span class="tag ${m.status==='在养'?'green':'gray'}">${esc(m.status||'')}</span></td><td style="white-space:nowrap"><button class="btn plain" onclick="openForm('mouse',S.mice.find(v=>v.id==='${m.id}'))">编</button><button class="btn danger" onclick="delItem('mice','${m.id}')">删</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="card"><div class="empty">无匹配记录（试试放宽筛选条件）</div></div>'}`;
+}
+
+const VIEWS = {
+  today(){
+    const t = todayStr();
+    const todays = S.tasks.filter(x=>x.date===t).sort((a,b)=>(a.time||'99').localeCompare(b.time||'99'));
+    const upcoming = S.tasks.filter(x=>x.date>t && !x.done).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,3);
+    const abNeed = S.antibodies.filter(a=>a.need&&!a.inHand);
+    const expActive = S.experiments.filter(e=>e.status==='进行中');
+    const openTasks = S.tasks.filter(x=>!x.done).length;
+    const todayReview = S.reviews.find(r=>r.type==='daily'&&r.date===t);
+    const figs = [...S.figures].sort((a,b)=>(a.number||0)-(b.number||0));
+    const coreUnread = (S.refs||[]).filter(r=>r.relevance==='核心' && r.status!=='已读').slice(0,5);
+    const figRed = figs.filter(f=>f.tone==='red').length;
+    const figPend = figs.reduce((s,f)=>s+(f.pending&&f.pending.length?f.pending.length:0),0);
+    const todoUndone = todays.filter(x=>!x.done).length;
+
+    return `
+    <div class="dash-hero">
+      <div>
+        <div class="dash-date">${fmtDate(t)} · 周${'日一二三四五六'[new Date(t+'T00:00:00').getDay()]} · 科研驾驶舱</div>
+        <div class="dash-summary">${todoUndone?`${todoUndone} 项今日待办`:''}${expActive.length?` · ${expActive.length} 个实验进行中`:''}${figRed?` · ${figRed} 个图模块高风险`:''}${!todoUndone&&!expActive.length&&!figRed?'节奏清晰，适合推进写作或文献精读':''}</div>
+      </div>
+      <div class="dash-quick">
+        <button class="btn ghost" onclick="openForm('task',null)">+ 任务</button>
+        <button class="btn ghost" onclick="openForm('review',null)">📝 复盘</button>
+      </div>
+    </div>
+
+    <div class="stat-row">
+      <div class="stat-tile"><div class="n ${todoUndone>3?'red':''}">${todoUndone}</div><div class="l">今日待办</div></div>
+      <div class="stat-tile"><div class="n">${openTasks}</div><div class="l">全部待办</div></div>
+      <div class="stat-tile"><div class="n ${figRed>0?'red':''}">${figRed}</div><div class="l">高风险图模块</div></div>
+      <div class="stat-tile"><div class="n">${figPend}</div><div class="l">待补充项</div></div>
+    </div>
+
+    <div class="card-row">
+      <div class="card">
+        <h3>📋 今日任务</h3>
+        ${todays.length? todays.map(x=>taskHTML(x)).join('') : '<div class="empty">今天没有任务</div>'}
+        ${upcoming.length?`<div class="muted" style="margin-top:10px;font-size:11.5px">接下来 ${upcoming.length} 项 →</div>${upcoming.map(x=>taskHTML(x,true)).join('')}`:''}
+      </div>
+      <div class="card">
+        <h3>🔬 进行中实验</h3>
+        ${expActive.length? expActive.map(e=>`
+          <div style="padding:7px 0;border-bottom:1px solid var(--border)">
+            <div><span class="tag blue">${esc(e.code)}</span> <b style="font-size:13px">${esc(e.name)}</b></div>
+            <div class="muted" style="margin-top:3px;font-size:11.5px">${fmtDate(e.start)} ~ ${fmtDate(e.end)}</div>
+          </div>`).join('') : '<div class="empty">暂无进行中实验</div>'}
+        <button class="btn plain" onclick="go('experiments')" style="margin-top:8px">实验中心 →</button>
+      </div>
+      <div class="card">
+        <h3>📝 今日复盘</h3>
+        ${todayReview ? `<div class="muted" style="padding:8px 0">已复盘 ✓ <button class="btn plain" onclick="openForm('review', S.reviews.find(r=>r.id==='${todayReview.id}'))">查看/编辑</button></div>`
+          : `<div class="muted" style="padding:8px 0">今天还没复盘</div><button class="btn" onclick="openForm('review', null)">写今日复盘</button>`}
+        ${abNeed.length?`<hr style="border:none;border-top:1px solid var(--border);margin:12px 0">
+        <h3>💉 待采购抗体 · ${abNeed.length}</h3>
+        ${abNeed.slice(0,5).map(a=>`<div class="muted" style="padding:3px 0;font-size:12.5px">• ${esc(a.marker)}${a.clone?` <span class="tag gray" style="font-size:10px">${esc(a.clone)}</span>`:''}</div>`).join('')}
+        <button class="btn plain" onclick="go('antibodies')" style="margin-top:6px">抗体库 →</button>`:''}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row">
+        <h3 style="margin:0;flex:1">🎨 论文主线 · 八图骨架</h3>
+        <div class="muted" style="font-size:11.5px">红=高风险 · 琥珀=中风险 · 蓝=可整图 · 绿=已完成 · 右上数字=待补充</div>
+        <button class="btn plain" onclick="go('writing')">写作中心 →</button>
+      </div>
+      <div class="fig-wall">
+        ${figs.map(f=>{
+          const st = (f.status||'').split('·')[0].trim().slice(0,8);
+          const pend = f.pending&&f.pending.length?f.pending.length:0;
+          return `<div class="fig-cell ${f.tone||'gray'}" onclick="go('writing')">
+            <div class="fig-no">FIG.${f.number} · ${esc(f.code)}</div>
+            <div class="fig-title">${esc(f.title).slice(0,38)}${f.title&&f.title.length>38?'…':''}</div>
+            <div class="fig-meta">
+              <span class="tag ${f.tone||'gray'}">${esc(st)}</span>
+              ${pend?`<span class="badge" title="待补充项">${pend}</span>`:''}
+            </div>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>
+
+    ${coreUnread.length?`<div class="card">
+      <div class="row"><h3 style="margin:0;flex:1">📚 待读核心文献 · ${coreUnread.length}</h3>
+        <button class="btn plain" onclick="go('refs')">全部文献 →</button></div>
+      <div class="card-row" style="margin-bottom:0;margin-top:10px">
+        ${coreUnread.map(r=>`
+          <div class="card" style="margin:0;background:var(--bg);padding:12px">
+            <div><b style="font-size:13px">${r.source?`<a href="${esc(r.source)}" target="_blank" style="color:inherit;text-decoration:none">${esc(r.title).slice(0,40)}${r.title.length>40?'…':''}</a>`:esc(r.title).slice(0,40)}</b></div>
+            <div class="muted" style="margin-top:6px;font-size:11.5px">${esc(r.authors||'').slice(0,20)} · ${esc(r.year||'')} · ${esc(r.journal||'').slice(0,20)}</div>
+            ${r.if?`<div style="margin-top:5px"><span class="tag amber" style="font-weight:600">IF ${r.if}</span></div>`:''}
+          </div>`).join('')}
+      </div>
+    </div>`:''}
+    `;
+  },
+
+  calendar(){
+    const t = todayStr();
+    const dates = [...new Set(S.tasks.filter(x=>x.date).map(x=>x.date))].sort();
+    const expDates = S.experiments.filter(e=>e.start&&e.end).flatMap(e=>{
+      const out=[]; let d=new Date(e.start+'T00:00:00');
+      const end=new Date(e.end+'T00:00:00');
+      while(d<=end){ out.push(d.toISOString().slice(0,10)); d.setDate(d.getDate()+1); }
+      return out;
+    });
+    const allDates = [...new Set([...dates,...expDates])].sort();
+    // 从今天前 3 天到之后 18 天，总共 21 天窗口
+    const start = addDays(t,-3);
+    const show = [];
+    for(let i=0;i<21;i++){
+      const d = addDays(start,i);
+      if(d>=allDates[0]||d<=allDates[allDates.length-1]||d>=t) show.push(d);
+    }
+    const weekMap=['日','一','二','三','四','五','六'];
+    return `
+    <div class="page-sub">横向时间轴 · 显示 ${fmtDate(show[0])} ~ ${fmtDate(show[show.length-1])} · 鼠标/触屏可横向滚动</div>
+    <div class="cal-track">
+      ${show.map(d=>{
+        const items = S.tasks.filter(x=>x.date===d).sort((a,b)=>(a.time||'99').localeCompare(b.time||'99'));
+        const exps = S.experiments.filter(e=>e.start&&e.end&&e.start<=d&&e.end>=d);
+        const dt=new Date(d+'T00:00:00');
+        const isToday = d===t;
+        const isWeekend = dt.getDay()===0||dt.getDay()===6;
+        return `<div class="cal-day ${isToday?'today':''}">
+          <div class="cd-date">${dt.getMonth()+1}/${dt.getDate()}${isToday?' <span class="cd-tag">今天</span>':''}</div>
+          <div class="cd-week">周${weekMap[dt.getDay()]}${isWeekend?' · 末':''}</div>
+          ${exps.map(e=>`<div class="cd-item"><span class="tag blue" style="font-size:9.5px;padding:1px 5px">${esc(e.code)}</span> ${esc(e.name).slice(0,14)}</div>`).join('')}
+          ${items.map(x=>`<div class="cd-item">${x.done?'<span class="muted">✓</span> ':''}${esc(x.title).slice(0,16)}</div>`).join('')}
+          ${(!items.length&&!exps.length)?'<div class="muted" style="font-size:11px;padding:4px 0">—</div>':''}
+        </div>`;
+      }).join('')}
+    </div>`;
+  },
+
+  projects(){
+    let filter = VIEWS._pf || '全部';
+    const prs = ['全部','进行中','未开始','计划中','已完成'];
+    const list = S.projects.filter(p=>filter==='全部'||p.status===filter);
+    return `
+    <div class="chips">${prs.map(p=>`<div class="chip ${filter===p?'on':''}" onclick="VIEWS._pf='${p}';render()">${p}</div>`).join('')}</div>
+    ${list.map(p=>{
+      const linkedTasks = S.tasks.filter(t=>t.proj&&p.name.includes(t.proj)).length;
+      return `<div class="card">
+        <div class="row"><b style="font-size:14.5px">${esc(p.name)}</b></div>
+        <div style="margin:8px 0">${prioTag(p.prio)}${statusTag(p.status)}<span class="tag gray">${esc(p.type)}</span></div>
+        <div class="muted">${p.start?fmtDate(p.start):'?'} ~ ${p.end?fmtDate(p.end):'?'}</div>
+        <div class="row" style="margin-top:8px"><span class="muted">完成度</span><div class="prog" style="flex:1"><div class="${p.progress>=100?'green':''}" style="width:${Math.min(100,p.progress||0)}%"></div></div><b style="color:var(--accent);font-size:13px">${p.progress||0}%</b></div>
+        ${p.note?`<div class="muted" style="margin-top:8px;line-height:1.6">${esc(p.note)}</div>`:''}
+        <div class="row" style="margin-top:10px">
+          <button class="btn plain" onclick="openForm('project', S.projects.find(x=>x.id==='${p.id}'))">编辑</button>
+          <div class="spacer"></div>
+          <button class="btn danger" onclick="delItem('projects','${p.id}')">删除</button>
+        </div>
+      </div>`;
+    }).join('') || '<div class="empty">暂无项目</div>'}`;
+  },
+
+  experiments(){
+    let filter = VIEWS._ef || '全部';
+    const fs = ['全部','未开始','进行中','已完成'];
+    const list = S.experiments.filter(e=>filter==='全部'||e.status===filter);
+    return `
+    <div class="chips">${fs.map(f=>`<div class="chip ${filter===f?'on':''}" onclick="VIEWS._ef='${f}';render()">${f}</div>`).join('')}</div>
+    ${list.map(e=>`<div class="card">
+      <div class="exp-head"><span class="exp-code">${esc(e.code)}</span><b style="font-size:14px">${esc(e.name)}</b><div class="spacer"></div>${statusTag(e.status)}</div>
+      <div style="margin:8px 0"><span class="tag blue">${esc(e.line)}</span>${e.figure&&e.figure!=='—'?`<span class="tag">${esc(e.figure)}</span>`:''}</div>
+      <div class="muted">${e.start?fmtDate(e.start):'?'} ~ ${e.end?fmtDate(e.end):'?'}</div>
+      ${e.readouts?`<div style="font-size:13px;margin-top:8px"><span class="muted">读出：</span>${esc(e.readouts)}</div>`:''}
+      ${e.protocol?`<div style="font-size:13px;margin-top:4px"><span class="muted">协议：</span><span class="tag" style="background:var(--accent-soft);color:var(--accent-deep);cursor:pointer" onclick="go('protocols');VIEWS._pf='${esc(e.protocol).split('+')[0]}'">${esc(e.protocol)}</span></div>`:''}
+      ${e.note?`<div class="muted" style="margin-top:6px;line-height:1.6">${esc(e.note)}</div>`:''}
+      <div class="row" style="margin-top:10px">
+        <button class="btn plain" onclick="openForm('experiment', S.experiments.find(x=>x.id==='${e.id}'))">编辑</button>
+        ${e.status!=='已完成'?`<button class="btn plain" style="color:var(--green)" onclick="S.experiments.find(x=>x.id==='${e.id}').status='已完成';save();render();toast('已标记完成')">✓ 完成</button>`:''}
+        <div class="spacer"></div>
+        <button class="btn danger" onclick="delItem('experiments','${e.id}')">删除</button>
+      </div>
+    </div>`).join('') || '<div class="empty">暂无实验</div>'}`;
+  },
+
+  protocols(){
+    let filter = VIEWS._pf || '全部';
+    const protos = S.protocols || [];
+    const fs = ['全部','draft','verified','locked'];
+    const list = filter==='全部' ? protos : protos.filter(p=>p.status===filter);
+    const draftN = protos.filter(p=>p.status==='draft').length;
+    const verifiedN = protos.filter(p=>p.status==='verified').length;
+    return `
+    <div class="stats" style="grid-template-columns:repeat(3,1fr)">
+      <div class="stat"><div class="n">${protos.length}</div><div class="l">协议总数</div></div>
+      <div class="stat"><div class="n" style="color:var(--amber)">${draftN}</div><div class="l">待核验</div></div>
+      <div class="stat"><div class="n" style="color:var(--green)">${verifiedN}</div><div class="l">已定版</div></div>
+    </div>
+    <div class="chips">${fs.map(f=>`<div class="chip ${filter===f?'on':''}" onclick="VIEWS._pf='${f}';render()">${f==='draft'?'draft':f==='verified'?'verified':f==='locked'?'locked':'全部'}</div>`).join('')}</div>
+    ${list.map(p=>`<div class="card">
+      <div class="exp-head"><span class="exp-code" style="background:var(--accent-soft);color:var(--accent-deep)">${esc(p.code)}</span><b style="font-size:14px">${esc(p.title)}</b><div class="spacer"></div><span class="tag ${p.status==='verified'?'green':p.status==='locked'?'blue':'amber'}">${esc(p.version||'v1')} · ${esc(p.status||'draft')}</span></div>
+      ${p.linkedExps?`<div style="margin:6px 0"><span class="muted">关联实验：</span>${esc(p.linkedExps).split('+').map(e=>`<span class="tag" style="cursor:pointer" onclick="go('experiments')">${esc(e)}</span>`).join(' ')}</div>`:''}
+      ${p.purpose?`<div style="font-size:13px;margin-top:6px"><span class="muted">目的：</span>${esc(p.purpose)}</div>`:''}
+      ${p.materials?`<div style="margin-top:8px"><div class="muted" style="font-size:12px;margin-bottom:4px">试剂 / 设备</div><pre style="font-size:12px;line-height:1.6;white-space:pre-wrap;margin:0;font-family:inherit;color:var(--text)">${esc(p.materials)}</pre></div>`:''}
+      ${p.steps?`<div style="margin-top:8px"><div class="muted" style="font-size:12px;margin-bottom:4px">步骤</div><pre style="font-size:12px;line-height:1.6;white-space:pre-wrap;margin:0;font-family:inherit;color:var(--text)">${esc(p.steps)}</pre></div>`:''}
+      ${p.critical?`<div style="margin-top:8px;padding:8px 10px;background:rgba(245,166,35,.08);border-radius:8px;border:0.5px solid rgba(245,166,35,.3)"><div class="muted" style="font-size:12px;margin-bottom:4px;color:#854F0B">⚠ 关键参数</div><pre style="font-size:12px;line-height:1.6;white-space:pre-wrap;margin:0;font-family:inherit;color:#633806">${esc(p.critical)}</pre></div>`:''}
+      ${p.note?`<div class="muted" style="margin-top:6px;line-height:1.6">${esc(p.note)}</div>`:''}
+      <div class="row" style="margin-top:10px">
+        <button class="btn plain" onclick="openForm('protocol', S.protocols.find(x=>x.id==='${p.id}'))">编辑</button>
+        ${p.status==='draft'?`<button class="btn plain" style="color:var(--green)" onclick="S.protocols.find(x=>x.id==='${p.id}').status='verified';save();render();toast('已标记定版')">✓ 定版</button>`:''}
+        <div class="spacer"></div>
+        <button class="btn danger" onclick="delItem('protocols','${p.id}')">删除</button>
+      </div>
+    </div>`).join('') || '<div class="empty">暂无协议</div>'}`;
+  },
+
+  antibodies(){
+    let tab = VIEWS._abTab || '库存';
+    const tabs = `<div class="chips">
+      <div class="chip ${tab==='库存'?'on':''}" onclick="VIEWS._abTab='库存';render()">库存列表</div>
+      <div class="chip ${tab==='配色'?'on':''}" onclick="VIEWS._abTab='配色';render()">Panel 配色</div>
+    </div>`;
+    if(tab==='配色') return tabs + panelBuilderHTML();
+    const q = VIEWS._abQ || '';
+    const list = q ? S.antibodies.filter(a=>(a.marker||'').toLowerCase().includes(q.toLowerCase())||(a.fluor||'').toLowerCase().includes(q.toLowerCase())) : S.antibodies;
+    const inHand = S.antibodies.filter(a=>a.inHand).length;
+    const need = S.antibodies.filter(a=>a.need&&!a.inHand).length;
+    return tabs + `
+    <div class="stats" style="grid-template-columns:repeat(3,1fr)">
+      <div class="stat"><div class="n">${S.antibodies.length}</div><div class="l">总数</div></div>
+      <div class="stat"><div class="n" style="color:var(--green)">${inHand}</div><div class="l">在手</div></div>
+      <div class="stat"><div class="n" style="color:var(--red)">${need}</div><div class="l">待采购</div></div>
+    </div>
+    <div class="row" style="margin-bottom:10px">
+      <input style="flex:1" placeholder="搜索 marker 或荧光…" value="${esc(q)}" oninput="VIEWS._abQ=this.value;render()">
+    </div>
+    <div class="card" style="padding:8px;overflow-x:auto">
+    <table>
+      <tr><th>Marker</th><th>克隆</th><th>荧光</th><th>激光</th><th>在手</th><th>验证</th><th>采购</th><th></th></tr>
+      ${list.map(a=>`<tr>
+        <td><b>${esc(a.marker)}</b>${a.note?`<div class="muted" style="max-width:160px">${esc(a.note)}</div>`:''}${a.brand?`<div class="muted">${esc(a.brand)}</div>`:''}</td>
+        <td>${esc(a.clone||'—')}</td>
+        <td>${esc(a.fluor||'—')}</td>
+        <td>${esc(a.laser||'—')}</td>
+        <td><span class="tick ${a.inHand?'on':''}" onclick="toggleAb('${a.id}','inHand')">${a.inHand?'✓':''}</span></td>
+        <td><span class="tick ${a.validated?'on':''}" onclick="toggleAb('${a.id}','validated')">${a.validated?'✓':''}</span></td>
+        <td><span class="tick ${a.need?'on':''}" style="${a.need?'background:var(--red);border-color:var(--red)':''}" onclick="toggleAb('${a.id}','need')">${a.need?'!':''}</span></td>
+        <td style="white-space:nowrap">
+          <button class="btn plain" onclick="openForm('antibody', S.antibodies.find(x=>x.id==='${a.id}'))">编</button>
+          <button class="btn danger" onclick="delItem('antibodies','${a.id}')">删</button>
+        </td>
+      </tr>`).join('')}
+    </table></div>
+    <div class="muted" style="text-align:center">仪器：Demo Cytometer（405/488/561/638，无 UV → DNA 用 7-AAD）</div>`;
+  },
+
+  orders(){
+    let st = VIEWS._os || '全部';
+    const sts = ['全部','已下单','已到货','已报账'];
+    const list = S.orders.filter(o=>st==='全部'||o.status===st)
+      .sort((a,b)=>(b.orderDate||'').localeCompare(a.orderDate||''));
+    const amt = o => (o.price||0)*(o.qty||1);
+    const total = S.orders.reduce((s,o)=>s+amt(o),0);
+    const unpaid = S.orders.filter(o=>o.status!=='已报账').reduce((s,o)=>s+amt(o),0);
+    const shipping = S.orders.filter(o=>o.status==='已下单').length;
+    const next = {'已下单':'已到货','已到货':'已报账'};
+    const fmt = n => '¥' + (n||0).toLocaleString('zh-CN');
+    return `
+    <div class="stats" style="grid-template-columns:repeat(3,1fr)">
+      <div class="stat"><div class="n">${fmt(total)}</div><div class="l">累计金额</div></div>
+      <div class="stat"><div class="n" style="color:var(--red)">${fmt(unpaid)}</div><div class="l">待报账</div></div>
+      <div class="stat"><div class="n" style="color:var(--amber)">${shipping}</div><div class="l">待到货</div></div>
+    </div>
+    <div class="chips">${sts.map(s=>`<div class="chip ${st===s?'on':''}" onclick="VIEWS._os='${s}';render()">${s}</div>`).join('')}</div>
+    ${list.map(o=>`<div class="card">
+      <div class="row"><b style="font-size:14px;flex:1">${esc(o.name)}</b>
+        <span class="tag ${o.status==='已报账'?'green':(o.status==='已到货'?'blue':'amber')}">${esc(o.status)}</span></div>
+      <div class="muted" style="margin-top:6px">${[o.brand,o.catno?'货号 '+o.catno:'',o.spec].filter(Boolean).map(esc).join(' · ')||'—'}</div>
+      <div class="row" style="margin-top:8px">
+        <span style="font-size:15px;font-weight:700;color:var(--accent)">${fmt(amt(o))}</span>
+        <span class="muted">${o.price?fmt(o.price)+' × '+(o.qty||1):'价格待填'}</span>
+        <div class="spacer"></div>
+        <span class="muted">${o.orderDate?fmtDate(o.orderDate)+' 下单':''}</span>
+      </div>
+      ${o.note?`<div class="muted" style="margin-top:6px">${esc(o.note)}</div>`:''}
+      <div class="row" style="margin-top:10px">
+        ${next[o.status]?`<button class="btn ghost" onclick="S.orders.find(x=>x.id==='${o.id}').status='${next[o.status]}';save();render();toast('已标记${next[o.status]}')">✓ 标记${next[o.status]}</button>`:'<span class="tag green">已报账 ✓</span>'}
+        <div class="spacer"></div>
+        <button class="btn plain" onclick="openForm('order', S.orders.find(x=>x.id==='${o.id}'))">编辑</button>
+        <button class="btn danger" onclick="delItem('orders','${o.id}')">删</button>
+      </div>
+    </div>`).join('') || '<div class="card"><div class="empty">暂无订购记录，点右上角 + 添加</div></div>'}
+    <div class="muted" style="text-align:center">报账时筛选「已到货」汇总金额即可</div>`;
+  },
+
+  reagents(){
+    const q=(VIEWS._riQ||'').toLowerCase();
+    const cats=['全部',...categoryOptions('reagent',SCHEMAS.reagent.fields.find(f=>f.k==='category'))];
+    const cat=VIEWS._riCat||'全部';
+    const items=(S.reagentInventory||[]).filter(r=>(cat==='全部'||r.category===cat)&&(!q||[r.name,r.brand,r.catno,r.spec,r.lot,r.location].join(' ').toLowerCase().includes(q)))
+      .sort((a,b)=>(a.category||'').localeCompare(b.category||'','zh-CN')||(a.name||'').localeCompare(b.name||'','zh-CN'));
+    const receipts=[...(S.reagentReceipts||[])].sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+    const totalValue=(S.reagentInventory||[]).reduce((n,r)=>n+(Number(r.amount)||0),0);
+    const fmt=n=>'¥'+(Number(n)||0).toLocaleString('zh-CN',{maximumFractionDigits:2});
+    return `
+    <div class="stats" style="grid-template-columns:repeat(4,1fr)">
+      <div class="stat"><div class="n">${(S.reagentInventory||[]).length}</div><div class="l">库存品种</div></div>
+      <div class="stat"><div class="n">${new Set((S.reagentInventory||[]).map(r=>r.category)).size}</div><div class="l">分类</div></div>
+      <div class="stat"><div class="n">${receipts.length}</div><div class="l">收货单</div></div>
+      <div class="stat"><div class="n" style="font-size:17px">${fmt(totalValue)}</div><div class="l">本批金额</div></div>
+    </div>
+    <div class="row" style="margin-bottom:10px">
+      <input class="search" style="margin:0;flex:1" placeholder="搜索名称 / 品牌 / 货号 / 批号 / 位置" value="${esc(VIEWS._riQ||'')}" oninput="VIEWS._riQ=this.value;render();const s=document.querySelector('.search');if(s){s.focus();s.setSelectionRange(s.value.length,s.value.length);}">
+      <button class="btn ghost" onclick="openCategoryManager()">管理分类</button>
+      <button class="btn" onclick="openForm('receipt',null)">＋ 收货单</button>
+    </div>
+    <div class="chips">${cats.map(c=>`<div class="chip ${cat===c?'on':''}" onclick="VIEWS._riCat='${esc(c)}';render()">${esc(c)} ${c==='全部'?(S.reagentInventory||[]).length:(S.reagentInventory||[]).filter(r=>r.category===c).length}</div>`).join('')}</div>
+    <div class="card" style="padding:8px;overflow-x:auto">
+      <table><thead><tr><th>试剂</th><th>分类</th><th>规格</th><th>数量</th><th>批号</th><th>有效期</th><th>位置/条件</th><th>状态</th><th></th></tr></thead><tbody>
+      ${items.map(r=>`<tr>
+        <td style="min-width:190px"><b>${esc(r.name)}</b><div class="muted">${[r.brand,r.catno].filter(Boolean).map(esc).join(' · ')}</div></td>
+        <td><span class="tag blue">${esc(r.category||'其他/待分类')}</span></td>
+        <td>${esc(r.spec||'—')}</td>
+        <td><b>${r.quantity===null||r.quantity===undefined?'—':esc(r.quantity)}</b> ${esc(r.unit||'')}</td>
+        <td>${esc(r.lot||'—')}</td><td>${esc(r.expiry||'—')}</td>
+        <td>${esc(r.location||'—')}<div class="muted">${esc(r.storage||'')}</div></td>
+        <td><span class="tag ${r.status==='在库'?'green':(r.status==='低库存'?'amber':'gray')}">${esc(r.status||'待核验')}</span></td>
+        <td style="white-space:nowrap"><button class="btn plain" onclick="openForm('reagent',S.reagentInventory.find(x=>x.id==='${r.id}'))">编辑</button><button class="btn danger" onclick="delItem('reagentInventory','${r.id}')">删</button></td>
+      </tr>`).join('')}</tbody></table>
+      ${items.length?'':'<div class="empty">没有匹配的试剂</div>'}
+    </div>
+    <div class="row" style="margin:20px 2px 10px"><h3 style="margin:0;font-size:15px">收货单</h3><div class="spacer"></div><span class="muted">${receipts.length} 张唯一原图</span></div>
+    ${receipts.map(x=>{const linked=(S.reagentInventory||[]).filter(r=>r.receiptId===x.id);return `<div class="card">
+      <div class="row"><b>${esc(x.date||'日期待填')} · ${esc(x.supplier||'供应商待填')}</b><div class="spacer"></div><b style="color:var(--accent)">${fmt(x.total)}</b></div>
+      <div class="muted" style="margin-top:6px">${linked.length} 个条目 · 订货人 ${esc(x.buyer||'—')} · 原图 ${esc(x.sourceFile||'—')}</div>
+      <div style="margin-top:7px">${linked.map(r=>`<span class="tag">${esc(r.name)}</span>`).join('')}</div>
+      <div class="row" style="margin-top:9px"><span class="muted">SHA-256 ${esc((x.sourceHash||'').slice(0,12)||'—')}</span><div class="spacer"></div><button class="btn plain" onclick="openForm('receipt',S.reagentReceipts.find(r=>r.id==='${x.id}'))">编辑收货单</button><button class="btn danger" onclick="delItem('reagentReceipts','${x.id}')">删</button></div>
+    </div>`;}).join('')}`;
+  },
+
+  mice(){ return renderMouseColony(); },
+
+  refs(){
+    const q = (VIEWS._rq||'').toLowerCase();
+    let st = VIEWS._rs || '全部';
+    const sts = ['全部','未读','在读','已读'];
+    const list0 = S.refs.filter(r=>(st==='全部'||r.status===st) &&
+      (!q || (r.title+r.authors+r.journal+r.tag).toLowerCase().includes(q)));
+    const relRank = r => r.relevance==='核心'?2:(r.relevance==='泛相关'?1:0);
+    const list = VIEWS._ifSort ? [...list0].sort((a,b)=>(b.if||0)-(a.if||0))
+      : VIEWS._relSort ? [...list0].sort((a,b)=>relRank(b)-relRank(a))
+      : list0;
+    return `
+    <input class="search" placeholder="🔍 搜索标题 / 作者 / 标签" value="${esc(VIEWS._rq||'')}" oninput="VIEWS._rq=this.value;render();const s=document.querySelector('.search');if(s){s.focus();s.setSelectionRange(s.value.length,s.value.length);}">
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+      <div class="chips">${sts.map(s=>`<div class="chip ${st===s?'on':''}" onclick="VIEWS._rs='${s}';render()">${s}</div>`).join('')}</div>
+      <button class="btn ghost" onclick="syncFromFolder()">📁 扫文献文件夹</button>
+      <button class="btn ghost" onclick="syncFromZotero()">⇅ 从 Zotero 同步</button>
+    </div>
+    <div class="card" style="padding:8px;overflow-x:auto">
+    <table>
+      <tr><th>标题</th><th>作者</th><th>年份</th><th>来源</th><th style="cursor:pointer" onclick="VIEWS._relSort=!VIEWS._relSort;VIEWS._ifSort=false;render()" title="点击按相关度排序">相关度 ${VIEWS._relSort?'↓':'⇅'}</th><th style="cursor:pointer" onclick="VIEWS._ifSort=!VIEWS._ifSort;VIEWS._relSort=false;render()" title="点击按影响因子排序">IF ${VIEWS._ifSort?'↓':'⇅'}</th><th>状态</th><th></th></tr>
+      ${list.map(r=>`<tr>
+        <td style="min-width:180px"><b>${r.source?`<a href="${esc(r.source)}" target="_blank" style="color:inherit">${esc(r.title)}</a>`:esc(r.title)}</b>
+          ${r.tag?`<div><span class="tag">${esc(r.tag)}</span></div>`:''}
+          ${r.note?`<div class="muted" style="margin-top:3px">${esc(r.note)}</div>`:''}</td>
+        <td>${esc(r.authors||'')}</td><td>${esc(r.year||'')}</td><td>${esc(r.journal||'')}</td>
+        <td>${r.relevance?`<span class="tag ${r.relevance==='核心'?'red':'blue'}" style="font-weight:600">${esc(r.relevance)}</span>`:'<span class="muted">—</span>'}</td>
+        <td>${r.if?`<span class="tag amber" style="font-weight:600">IF ${r.if}</span>`:'<span class="muted">—</span>'}</td>
+        <td><span class="tag ${r.status==='已读'?'green':(r.status==='在读'?'amber':'gray')}">${esc(r.status)}</span></td>
+        <td style="white-space:nowrap">
+          <button class="btn plain" onclick="openForm('ref', S.refs.find(x=>x.id==='${r.id}'))">编</button>
+          <button class="btn danger" onclick="delItem('refs','${r.id}')">删</button>
+        </td></tr>`).join('')}
+    </table></div>
+    ${list.length?'':'<div class="empty">没有匹配的文献</div>'}`;
+  },
+
+  writing(){
+    const figureList=(items,empty)=>items&&items.length?`<ul class="figure-list">${items.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:`<div class="muted">${esc(empty||'—')}</div>`;
+    const figs=[...S.figures].sort((a,b)=>(a.number||0)-(b.number||0));
+    const modules=`
+      <div class="card"><div class="row"><h3 style="margin:0;flex:1">Figure 1–8 文章主线</h3><a class="btn ghost" href="paper-platform.html" style="text-decoration:none">进入论文平台</a></div>
+        <div class="muted" style="margin-top:7px;line-height:1.6">每个模块固定维护 X-A 结论 / 实验 / 已完成 / 待补充；计划与结果严格分开。</div></div>
+      <div class="stats">
+        <div class="stat"><div class="n">${figs.length}</div><div class="l">主图模块</div></div>
+        <div class="stat"><div class="n">${figs.filter(f=>f.tone==='blue'||f.tone==='green').length}</div><div class="l">已有技术 QA</div></div>
+        <div class="stat"><div class="n">${figs.filter(f=>f.pending&&f.pending.length).length}</div><div class="l">仍有缺口</div></div>
+        <div class="stat"><div class="n">${figs.filter(f=>String(f.status).includes('最高优先')).length}</div><div class="l">最高优先</div></div>
+      </div>
+      ${figs.map(f=>`<section class="card figure-module" data-figure-module="${esc(f.id)}">
+        <div class="fm-head"><div class="fm-no">Fig.${f.number}</div><div class="fm-title">${esc(f.title)}<div class="fm-updated">证据口径更新：${esc(f.updated||'未记录')}</div></div></div>
+        <div class="row"><span class="tag ${esc(f.tone||'gray')}">${esc(f.status)}</span><span class="tag">${esc(f.code)}</span></div>
+        <div class="figure-section"><div class="fs-label">${esc(f.code)} 结论</div><div class="fs-text">${esc(f.conclusion)}</div></div>
+        <div class="figure-section"><div class="fs-label">${esc(f.code)} 实验</div><div class="fs-text">${esc(f.experiment)}</div></div>
+        <div class="figure-section done"><div class="fs-label">已完成</div>${figureList(f.completed,'尚无可验收完成项')}</div>
+        <div class="figure-section pending"><div class="fs-label">待补充</div>${figureList(f.pending,'本模块已闭环')}</div>
+        <div class="figure-section boundary"><div class="fs-label">写作边界</div><div class="fs-text">${esc(f.boundary)}</div></div>
+      </section>`).join('')}`;
+    const tasks=S.writings.map(w=>{
+      const pct = w.total>0 ? Math.round(100*(w.cur||0)/w.total) : 0;
+      const days = w.deadline ? Math.ceil((new Date(w.deadline)-new Date(todayStr()))/86400000) : null;
+      return `<div class="card">
+        <div class="row"><b style="font-size:14px;flex:1">${esc(w.name)}</b><span class="tag">${esc(w.type)}</span></div>
+        <div class="muted" style="margin-top:6px">${w.deadline?`截止 ${fmtDate(w.deadline)}${days!==null?`（${days>=0?days+' 天':'已过期'}）`:''}`:''}</div>
+        <div class="row" style="margin-top:8px">
+          <span class="muted">${w.cur||0} / ${w.total||0} ${esc(w.unit||'')}</span>
+          <div class="prog" style="flex:1"><div class="${pct>=100?'green':''}" style="width:${Math.min(100,pct)}%"></div></div>
+          <b style="color:var(--accent);font-size:13px">${pct}%</b>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <button class="btn plain" onclick="const w=S.writings.find(x=>x.id==='${w.id}');w.cur=Math.min(w.total,(w.cur||0)+Math.max(1,Math.round(w.total/20)));save();render()">+5% 进度</button>
+          <button class="btn plain" onclick="openForm('writing', S.writings.find(x=>x.id==='${w.id}'))">编辑</button>
+          <div class="spacer"></div>
+          <button class="btn danger" onclick="delItem('writings','${w.id}')">删除</button>
+        </div>
+        ${w.note?`<div class="muted" style="margin-top:8px;line-height:1.6">${esc(w.note)}</div>`:''}
+      </div>`;
+    }).join('') || '<div class="empty">暂无写作项</div>';
+    return `${modules}<h3 style="font-size:15px;margin:20px 2px 10px">其他写作任务</h3>${tasks}`;
+  },
+
+  ideas(){
+    return `
+    <div class="card">
+      <h3>💭 想法快记</h3>
+      <div class="row">
+        <input id="quick-idea" class="search" style="margin:0" placeholder="随手记录一个想法、问题或线索…" onkeydown="if(event.key==='Enter')quickIdea()">
+        <button class="btn" onclick="quickIdea()">记录</button>
+      </div>
+    </div>
+    ${S.ideas.map(i=>`<div class="card">
+      <div style="font-size:13.5px;line-height:1.7;${i.done?'text-decoration:line-through;color:var(--muted)':''}">${esc(i.text)}</div>
+      <div class="row" style="margin-top:8px">
+        <span class="tag">${esc(i.tag)}</span><span class="muted">${i.date||''}</span>
+        <div class="spacer"></div>
+        <button class="btn plain" onclick="S.ideas.find(x=>x.id==='${i.id}').done=!${i.done};save();render()">${i.done?'恢复':'标记完成'}</button>
+        <button class="btn danger" onclick="delItem('ideas','${i.id}')">删除</button>
+      </div>
+    </div>`).join('') || '<div class="empty">暂无想法</div>'}`;
+  },
+
+  subs(){
+    const cols = ['准备中','已投稿','审稿中','返修','已录用','已发表'];
+    if(!S.subs.length) return `<div class="card"><div class="empty">暂无投稿项目<br><br><button class="btn" onclick="openForm('sub', null)">+ 新建投稿</button></div></div>`;
+    return `<div class="kanban">${cols.map(c=>{
+      const items = S.subs.filter(s=>s.status===c);
+      return `<div class="kcol"><div class="kh">${c} (${items.length})</div>
+        ${items.map(s=>`<div class="kcard" onclick="openForm('sub', S.subs.find(x=>x.id==='${s.id}'))">
+          <b>${esc(s.title)}</b>
+          <div class="muted" style="margin-top:4px">${esc(s.target||'')}</div>
+          ${s.deadline?`<div class="muted">${fmtDate(s.deadline)}</div>`:''}
+        </div>`).join('')}
+      </div>`;
+    }).join('')}</div>
+    <div class="card"><h3>📋 全部投稿</h3>
+    ${S.subs.map(s=>`<div class="task">
+      <div style="flex:1"><div class="tt">${esc(s.title)}</div>
+      <div class="meta">${esc(s.target||'')} · ${esc(s.type||'')} ${statusTag(s.status)}</div></div>
+      <button class="btn danger" onclick="delItem('subs','${s.id}')">删</button>
+    </div>`).join('')}</div>`;
+  },
+
+  outputs(){
+    return `
+    <div class="row" style="margin-bottom:12px"><div class="spacer"></div>
+      <button class="btn ghost" onclick="exportCV()">📤 导出学术 CV</button>
+      <button class="btn" onclick="openForm('output', null)">+ 新增成果</button></div>
+    ${S.outputs.map(o=>`<div class="card">
+      <b style="font-size:14px">${esc(o.title)}</b>
+      <div style="margin:8px 0"><span class="tag blue">${esc(o.type)}</span><span class="tag green">${esc(o.status)}</span><span class="muted">${o.date?fmtDate(o.date):''}</span></div>
+      <div class="muted">${esc(o.venue||'')}</div>
+      ${o.note?`<div style="font-size:13px;margin-top:8px"><span class="muted">CV 描述：</span>${esc(o.note)}</div>`:''}
+      <div class="row" style="margin-top:8px">
+        <button class="btn plain" onclick="openForm('output', S.outputs.find(x=>x.id==='${o.id}'))">编辑</button>
+        <div class="spacer"></div>
+        <button class="btn danger" onclick="delItem('outputs','${o.id}')">删除</button>
+      </div>
+    </div>`).join('') || '<div class="card"><div class="empty">暂无学术成果，点上方 + 新增</div></div>'}`;
+  },
+
+  review(){
+    const label = {daily:'每日复盘',weekly:'每周复盘',monthly:'每月复盘'};
+    const icon = {daily:'🌅',weekly:'📆',monthly:'🗓️'};
+    const sorted = [...S.reviews].sort((a,b)=>b.date.localeCompare(a.date));
+    return sorted.map(r=>`<div class="card">
+      <h3>${icon[r.type]||'📝'} ${label[r.type]||r.type} · ${r.date}</h3>
+      ${r.done?`<div class="review-block"><div class="rb-t">完成</div><ul class="tight">${r.done.split('\n').filter(Boolean).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:''}
+      ${r.todo?`<div class="review-block"><div class="rb-t">待解决 / 继续</div><ul class="tight">${r.todo.split('\n').filter(Boolean).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:''}
+      ${r.note?`<div class="muted" style="background:var(--bg);border-radius:10px;padding:10px;line-height:1.6">${esc(r.note)}</div>`:''}
+      <div class="row" style="margin-top:10px">
+        <button class="btn plain" onclick="openForm('review', S.reviews.find(x=>x.id==='${r.id}'))">编辑</button>
+        <div class="spacer"></div>
+        <button class="btn danger" onclick="delItem('reviews','${r.id}')">删除</button>
+      </div>
+    </div>`).join('') || '<div class="empty">暂无复盘记录</div>';
+  },
+
+  settings(){
+    return `
+    <div class="card"><h3>📦 数据管理</h3>
+      <div class="muted" style="margin-bottom:12px;line-height:1.6">所有数据保存在本机浏览器 localStorage。换设备或清理浏览器前请先导出备份。</div>
+      <div class="row" style="flex-wrap:wrap;gap:8px">
+        <button class="btn ghost" onclick="exportData()">⬇️ 导出备份 (JSON)</button>
+        <button class="btn ghost" onclick="document.getElementById('imp-file').click()">⬆️ 导入备份</button>
+        <input type="file" id="imp-file" accept=".json" style="display:none" onchange="importData(this)">
+        <button class="btn danger" onclick="resetData()">🗑️ 重置全部数据</button>
+      </div>
+    </div>
+    <div class="card"><h3>📱 安装到手机主屏幕</h3>
+      <div class="muted" style="line-height:1.8">
+      1. 把本页面部署到可访问的地址（或局域网服务器）<br>
+      2. iPhone：Safari 打开 → 分享 → 添加到主屏幕<br>
+      3. Android：Chrome 打开 → 菜单 → 添加到主屏幕<br>
+      之后就能像 App 一样全屏使用。</div>
+    </div>
+    <div class="card"><h3>ℹ️ 关于</h3>
+      <div class="muted" style="line-height:1.8">科研工作台 v1.0 · 通用科研工作台 demo<br>
+      模块：任务 · 日历 · 项目 · 实验 · 抗体库 · 订购 · 小鼠 · 文献 · 写作 · 资料库 · 投稿 · 产出 · 复盘</div>
+    </div>`;
+  },
+};
+
+/* ================= Panel 配色器 ================= */
+const FLUOR_DB = [
+  {f:'PE',l:'561',b:5},
+  {f:'BV421',l:'405',b:4},{f:'BV711',l:'405',b:4},{f:'APC',l:'638',b:4},{f:'AF647',l:'638',b:4},
+  {f:'BB515',l:'488',b:4},{f:'PE-Dazzle594',l:'561',b:4},
+  {f:'BV605',l:'405',b:3},{f:'BV786',l:'405',b:3},{f:'AF488',l:'488',b:3},{f:'PE-Cy5',l:'561',b:3},
+  {f:'FITC',l:'488',b:2},{f:'BV510',l:'405',b:2},{f:'BV650',l:'405',b:2},{f:'PE-Cy7',l:'561',b:2},
+  {f:'APC-Cy7',l:'638',b:2},{f:'APC-eFluor780',l:'638',b:2},{f:'PerCP-Cy5.5',l:'488',b:2},
+  {f:'PerCP',l:'488',b:1},
+];
+const PC_NEED = {low:4, medium:3, high:1};
+const PC_LBL = {high:'高表达', medium:'中表达', low:'低表达'};
+function pcStock(fluor){
+  const t = fluor.toLowerCase();
+  return S.antibodies.some(a=>a.inHand && a.fluor && a.fluor.toLowerCase()===t);
+}
+function genPanels(rows){
+  const need = l => PC_NEED[l] || 1;
+  const sorted = rows.map((r,i)=>({marker:r.marker.trim(),level:r.level,group:r.group||'',i}))
+    .sort((a,b)=>need(b.level)-need(a.level));
+  const results = [], seen = new Set();
+  for(let iter=0; iter<600 && results.length<80; iter++){
+    const used = new Set(), assign = []; let ok = true;
+    for(const r of sorted){
+      const cands = FLUOR_DB.filter(c=>c.b>=need(r.level) && !used.has(c.f));
+      if(!cands.length){ ok=false; break; }
+      const pool = [];
+      for(const c of cands){
+        let w = 1;
+        if(pcStock(c.f)) w += 3;
+        if(!assign.some(a=>a.laser===c.l)) w += 2;
+        if(c.b - need(r.level) <= 1) w += 1;
+        if(r.group && !assign.some(a=>a.group===r.group && a.laser===c.l)) w += 2;
+        for(let k=0;k<w;k++) pool.push(c);
+      }
+      const pick = pool[Math.floor(Math.random()*pool.length)];
+      used.add(pick.f);
+      assign.push({marker:r.marker, level:r.level, group:r.group, fluor:pick.f, laser:pick.l, bright:pick.b, inStock:pcStock(pick.f)});
+    }
+    if(!ok) continue;
+    const key = assign.map(a=>a.marker+'='+a.fluor).join('|');
+    if(seen.has(key)) continue;
+    seen.add(key);
+    let score = 0;
+    const lasers = assign.map(a=>a.laser);
+    assign.forEach(a=>{ if(a.inStock) score+=3; if(a.bright-need(a.level)<=1) score+=1; });
+    for(let i=0;i<assign.length;i++) for(let j=i+1;j<assign.length;j++){
+      const a=assign[i], b=assign[j];
+      if(a.group && a.group===b.group && a.laser===b.laser){
+        score -= 2;
+        if((a.level==='low'||b.level==='low') && (a.level==='high'||b.level==='high')) score -= 2;
+      }
+    }
+    ['405','488','561','638'].forEach(l=>{
+      const n = lasers.filter(x=>x===l).length;
+      score -= Math.max(0, n - Math.ceil(assign.length/4)) * 2;
+    });
+    results.push({assign, score});
+  }
+  results.sort((a,b)=>b.score-a.score);
+  return results.slice(0,3);
+}
+function pcGen(){
+  const rows = (VIEWS._pcRows||[]).filter(r=>(r.marker||'').trim());
+  if(rows.length<2){ toast('至少输入 2 个 marker'); return; }
+  if(rows.length>FLUOR_DB.length){ toast('marker 数量超过可用通道数'); return; }
+  const res = genPanels(rows);
+  if(!res.length){ toast('无解：marker 太多或共表达组约束过紧，试试放宽分组'); return; }
+  VIEWS._pcResult = res; render();
+}
+function pcSave(k){
+  const r = (VIEWS._pcResult||[])[k]; if(!r) return;
+  if(!S.panels) S.panels = [];
+  S.panels.unshift({id:uid(), name:'Panel '+todayStr(), date:todayStr(), items:r.assign});
+  save(); render(); toast('已保存到方案库');
+}
+function panelBuilderHTML(){
+  if(!VIEWS._pcRows) VIEWS._pcRows = [
+    {marker:'CD45',level:'high',group:'A'},{marker:'TCRβ',level:'high',group:'A'},
+    {marker:'CD4',level:'high',group:'A'},{marker:'CD8',level:'high',group:'A'},
+    {marker:'CD44',level:'medium',group:'A'},{marker:'CD62L',level:'medium',group:'A'},
+    {marker:'CD69',level:'medium',group:'A'},{marker:'CD25',level:'medium',group:'A'},
+  ];
+  const rows = VIEWS._pcRows, res = VIEWS._pcResult;
+  const quick = [['CD45','high'],['TCRβ','high'],['CD4','high'],['CD8','high'],['CD44','medium'],['CD62L','medium'],['CD25','medium'],['CD69','medium'],['CCR7','medium'],['CD127','medium'],['Ki-67','low'],['Nur77','low'],['pS6','low'],['pAKT','low'],['Live/Dead','high']];
+  let h = `<div class="card">
+    <div style="font-size:14px;font-weight:600;margin-bottom:4px">输入要染的 Marker</div>
+    <div class="muted" style="margin-bottom:10px;line-height:1.6">表达量决定亮度需求：低表达 → 亮通道（PE / BV421 / APC 级）。<br>同一共表达组的 marker 会尽量分到不同激光，减少溢漏串扰。</div>
+    ${rows.map((r,i)=>`<div class="row" style="margin-bottom:8px;gap:6px">
+      <input style="flex:1.3" value="${esc(r.marker)}" placeholder="Marker" oninput="VIEWS._pcRows[${i}].marker=this.value">
+      <select onchange="VIEWS._pcRows[${i}].level=this.value">${Object.keys(PC_LBL).map(l=>`<option value="${l}" ${r.level===l?'selected':''}>${PC_LBL[l]}</option>`).join('')}</select>
+      <select title="共表达组" onchange="VIEWS._pcRows[${i}].group=this.value">${['','A','B','C'].map(g=>`<option value="${g}" ${r.group===g?'selected':''}>${g?'组'+g:'—'}</option>`).join('')}</select>
+      <button class="btn danger" onclick="VIEWS._pcRows.splice(${i},1);VIEWS._pcResult=null;render()">×</button>
+    </div>`).join('')}
+    <div class="row" style="margin-top:4px">
+      <button class="btn ghost" onclick="VIEWS._pcRows.push({marker:'',level:'medium',group:''});VIEWS._pcResult=null;render()">+ 加 Marker</button>
+      <div class="spacer"></div>
+      <button class="btn" onclick="pcGen()">生成 Panel</button>
+    </div>
+    <div style="margin-top:10px"><span class="muted" style="font-size:12px">常用：</span>${quick.map(([m,l])=>`<span class="tag" style="cursor:pointer;margin:2px" onclick="VIEWS._pcRows.push({marker:'${m}',level:'${l}',group:''});VIEWS._pcResult=null;render()">${m}</span>`).join('')}</div>
+  </div>`;
+  if(res) h += res.map((r,k)=>`<div class="card">
+    <div class="row"><b style="font-size:14px">方案 ${k+1}</b>
+      <span class="tag green">库存命中 ${r.assign.filter(a=>a.inStock).length}/${r.assign.length}</span>
+      <div class="spacer"></div>
+      <button class="btn plain" onclick="pcSave(${k})">保存此方案</button></div>
+    <table style="margin-top:8px">
+      <tr><th>Marker</th><th>荧光</th><th>激光</th><th>库存</th></tr>
+      ${r.assign.map(a=>`<tr><td>${esc(a.marker)}${a.group?` <span class="muted" style="font-size:11px">组${a.group}</span>`:''}</td><td><b>${a.fluor}</b></td><td>${a.laser} nm</td><td>${a.inStock?'<span style="color:var(--green)">在手</span>':'<span class="muted">—</span>'}</td></tr>`).join('')}
+    </table>
+  </div>`).join('');
+  const saved = S.panels || [];
+  if(saved.length) h += `<div class="muted" style="margin:14px 0 8px;font-size:13px">已保存方案（${saved.length}）</div>` + saved.map(p=>`<div class="card">
+    <div class="row"><b style="font-size:14px">${esc(p.name)}</b><span class="muted">${p.date||''}</span>
+      <div class="spacer"></div><button class="btn danger" onclick="delItem('panels','${p.id}')">删除</button></div>
+    <table style="margin-top:8px">
+      <tr><th>Marker</th><th>荧光</th><th>激光</th></tr>
+      ${p.items.map(a=>`<tr><td>${esc(a.marker)}</td><td><b>${esc(a.fluor)}</b></td><td>${a.laser} nm</td></tr>`).join('')}
+    </table>
+  </div>`).join('');
+  return h;
+}
+
+function addDays(d, n){
+  const dt = new Date(d+'T00:00:00'); dt.setDate(dt.getDate()+n);
+  return dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0');
+}
+function quickIdea(){
+  const el = document.getElementById('quick-idea');
+  const v = el.value.trim(); if(!v) return;
+  S.ideas.unshift({id:uid(),text:v,tag:'灵感',done:false,date:todayStr()});
+  save(); render(); toast('已记录');
+}
+// 预览面板可能经代理加载本页，相对路径 /api 会打到面板域名，必须用绝对地址
+const API_BASE = /^https?:\/\/(127\.0\.0\.1|localhost):8766/.test(location.origin) ? '' : 'http://127.0.0.1:8766';
+async function syncFromFolder(){
+  toast('正在扫描「文稿/文献总结」…');
+  try{
+    const res = await fetch(API_BASE + '/api/library/scan');
+    const d = await res.json();
+    if(!d.ok){ return toast(d.error||'扫描失败'); }
+    if(!d.count){ return toast('「文稿/文献总结/文献」里没有 PDF'); }
+    let added=0, kept=0;
+    d.refs.forEach(r=>{
+      const exist = S.refs.find(x=>(r.zkey && x.zkey===r.zkey) || (r.title && x.title===r.title));
+      if(exist){ kept++; return; }
+      S.refs.push(r); added++;
+    });
+    save(); render(); toast(`扫描完成：新增 ${added} 篇，跳过已有 ${kept} 篇`);
+  }catch(e){ toast('扫描失败：'+(e.message||e)); console.error(e); }
+}
+async function syncFromZotero(){
+  toast('正在从 Zotero 拉取文献…');
+  try{
+    const res = await fetch(API_BASE + '/api/zotero/refs');
+    const d = await res.json();
+    if(!d.ok){ return toast(d.error||'同步失败'); }
+    if(!d.count){ return toast('Zotero 里没有文献条目（只有 PDF / 笔记会被跳过）'); }
+    let added=0, kept=0, filled=0;
+    // 服务端字段（事实数据，强制同步到本地）；用户字段（status/note）保留本地
+    const SERVER_FIELDS = ['if','relevance','source','zkey','journal','year','authors','tag'];
+    d.refs.forEach(r=>{
+      const exist = S.refs.find(x=>(r.zkey && x.zkey===r.zkey) || (r.title && x.title===r.title));
+      if(exist){
+        SERVER_FIELDS.forEach(k=>{
+          if(k in r){
+            if(exist[k] !== r[k]){ exist[k]=r[k]; filled++; }
+          }
+        });
+        kept++; return;
+      }
+      S.refs.push(r); added++;
+    });
+    save(); render(); toast(`同步完成：新增 ${added} 篇，已有 ${kept} 篇${filled?`（补全/校正 ${filled} 项）`:''}`);
+  }catch(e){ toast('无法连接 Zotero：'+(e.message||e)); console.error(e); }
+}
+function exportData(){
+  const blob = new Blob([JSON.stringify(S,null,2)],{type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'workbench-backup-'+todayStr()+'.json';
+  a.click(); toast('已导出');
+}
+function importData(input){
+  const f = input.files[0]; if(!f) return;
+  const rd = new FileReader();
+  rd.onload = () => {
+    try{
+      const d = JSON.parse(rd.result);
+      if(!d.tasks || !d.projects) throw 0;
+      S = d; if(!S.ui) S.ui={mod:'today',theme:'light'}; ensureFigureModules(S); ensureMouseColony(S); ensureReagentInventory(S);
+      save(); applyTheme(); render(); toast('导入成功');
+    }catch(e){ toast('文件格式不对'); }
+  };
+  rd.readAsText(f);
+}
+function resetData(){
+  if(!confirm('确定清空所有数据并恢复初始 demo 模板？此操作不可恢复，建议先导出备份。')) return;
+  S = seed(); ensureReagentInventory(S); save(); render(); toast('已重置');
+}
+function exportCV(){
+  if(!S.outputs.length) return toast('暂无成果可导出');
+  const lines = S.outputs.map(o=>`• ${o.title}${o.venue?' — '+o.venue:''}${o.date?' ('+o.date+')':''}${o.note?'\n  '+o.note:''}`);
+  const blob = new Blob([`学术 CV · ${todayStr()}\n\n`+lines.join('\n')],{type:'text/plain'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = 'academic-cv-'+todayStr()+'.txt'; a.click();
+}
+
+/* ================= 共享文件层同步（与论文写作平台同一 frontmatter 格式） ================= */
+function yq(v){v=String(v==null?'':v);return '"'+v.replace(/\\/g,'\\\\').replace(/"/g,'\\"').replace(/\n/g,' ')+'"';}
+function yarr(a){return JSON.stringify((a||[]).map(x=>String(x)));}
+function wbEntityToMD(type,it){
+  const lines=['---'];
+  const put=(k,v)=>lines.push(k+': '+(Array.isArray(v)?yarr(v):yq(v)));
+  const linkedId=['exp','protocol','breeder','litter'].includes(type)?(it.code||it._syncId||it.id):(type==='mouse'?(it.tag||it._syncId||it.id):(it._syncId||it.id));
+  put('id',linkedId);put('type',type);
+  if(type==='write'){put('name',it.name);put('wtype',it.type);put('deadline',it.deadline||'');put('cur',it.cur||0);
+    put('total',it.total||0);put('unit',it.unit||'字');put('figure',it.figure||'');put('claims',it.claims||[]);put('note',it.note||'');}
+  if(type==='lit'){put('title',it.title);put('cite',[it.authors,it.year,it.journal].filter(Boolean).join(', '));
+    put('status',it.status||'未读');put('question',it.question||'');put('citable',it.citable||it.note||'');
+    put('placement',it.placement||[]);put('authors',it.authors||'');put('year',it.year||'');put('journal',it.journal||'');
+    put('tag',it.tag||'');put('note',it.note||'');}
+  if(type==='exp'){put('name',it.name);put('status',it.status||'未开始');put('start',it.start||'');put('end',it.end||'');
+    put('readouts',it.readouts||'');put('figure',it.figure||'');put('protocol',it.protocol||'');put('claims',it.claims||[]);
+    put('blocker',it.blocker||'');put('line',it.line||'');put('note',it.note||'');}
+  if(type==='figure'){put('number',it.number);put('code',it.code);put('title',it.title);put('status',it.status);
+    put('tone',it.tone);put('updated',it.updated);put('conclusion',it.conclusion);put('experiment',it.experiment);
+    put('completed',it.completed);put('pending',it.pending);put('boundary',it.boundary);}
+  if(type==='protocol'){put('title',it.title);put('linkedExps',it.linkedExps||'');put('version',it.version||'v1');
+    put('status',it.status||'draft');put('purpose',it.purpose||'');put('materials',it.materials||'');
+    put('steps',it.steps||'');put('critical',it.critical||'');put('note',it.note||'');}
+  if(type==='mouse'){put('tag',it.tag);put('loc',it.loc||'');put('role',it.role||'待分类');put('count',it.count??'');
+    put('genotype',it.genotype||'');put('sex',it.sex||'');put('dob',it.dob||'');put('bg',it.bg||'');
+    put('breederCode',it.breederCode||'');put('litter',it.litter||'');put('quality',it.quality||'待核验');
+    put('status',it.status||'在养');put('assigned',it.assigned||'');put('note',it.note||'');}
+  if(type==='breeder'){put('code',it.code);put('loc',it.loc||'');put('cross',it.cross||'');put('sireTag',it.sireTag||'');
+    put('damTag',it.damTag||'');put('maleCount',it.maleCount??'');put('femaleCount',it.femaleCount??'');
+    put('matingDate',it.matingDate||'');put('status',it.status||'在繁');put('note',it.note||'');}
+  if(type==='litter'){put('code',it.code);put('breederCode',it.breederCode||'');put('deliveryDate',it.deliveryDate||'');
+    put('birthDate',it.birthDate||'');put('bornCount',it.bornCount??'');put('aliveCount',it.aliveCount??'');
+    put('weanedCount',it.weanedCount??'');put('maleCount',it.maleCount??'');put('femaleCount',it.femaleCount??'');
+    put('genotype',it.genotype||'');put('status',it.status||'待鉴定');put('note',it.note||'');}
+  lines.push('---','');
+  lines.push('# '+(it.title||it.name||it.code||it.id));
+  return lines.join('\n');
+}
+function wbParseFM(text){
+  const m=text.match(/^---\n([\s\S]*?)\n---/);if(!m)return null;
+  const o={};
+  m[1].split('\n').forEach(line=>{
+    const kv=line.match(/^(\w+):\s*(.*)$/);if(!kv)return;
+    let v=kv[2].trim();
+    if(v.startsWith('[')){try{o[kv[1]]=JSON.parse(v);}catch(e){o[kv[1]]=v.replace(/^\[|\]$/g,'').split(',').map(s=>s.trim()).filter(Boolean);}}
+    else{o[kv[1]]=v.replace(/^"|"$/g,'').replace(/\\"/g,'"').replace(/\\\\/g,'\\');}
+  });
+  return o;
+}
+const WB_DIRS=[['writings','write'],['refs','lit'],['experiments','exp'],['figures','figure'],['protocols','protocol'],['mice','mouse'],['breeders','breeder'],['litters','litter']];
+function wbMaybeNumber(v){return v===null||v===undefined||String(v).trim()===''?null:(Number.isFinite(Number(v))?Number(v):null);}
+async function syncExport(){
+  if(!window.showDirectoryPicker){toast('需要 Chrome/Edge 浏览器');return;}
+  try{
+    const root=await showDirectoryPicker({mode:'readwrite'});
+    let n=0;
+    for(const [coll,type] of WB_DIRS){
+      const dirName={write:'writings',lit:'literature',exp:'experiments',figure:'figures',protocol:'protocols',mouse:'mice',breeder:'breeders',litter:'litters'}[type];
+      const dir=await root.getDirectoryHandle(dirName,{create:true});
+      for(const it of (S[coll]||[])){
+        const sid=String(it._syncId||it.code||it.tag||it.id).replace(/[\\/:*?"<>|\s]+/g,'_');
+        const fn=sid+'_'+String(it.title||it.name||'').replace(/[\\/:*?"<>|\s]+/g,'_').slice(0,30)+'.md';
+        const fh=await dir.getFileHandle(fn,{create:true});
+        const w=await fh.createWritable();
+        await w.write(wbEntityToMD(type,it));await w.close();n++;
+      }
+    }
+    toast('已导出 '+n+' 个 md 到共享文件夹');
+  }catch(e){if(e.name!=='AbortError')toast('导出失败：'+e.message);}
+}
+async function syncImport(){
+  if(!window.showDirectoryPicker){toast('需要 Chrome/Edge 浏览器');return;}
+  try{
+    const root=await showDirectoryPicker({mode:'read'});
+    let n=0;
+    const readDir=async(name)=>{let d;try{d=await root.getDirectoryHandle(name);}catch(e){return [];}
+      const out=[];for await(const en of d.values()){if(en.kind==='file'&&en.name.endsWith('.md'))
+        out.push(await (await en.getFile()).text());}return out;};
+    // writings（按 name 合并）
+    for(const t of await readDir('writings')){const o=wbParseFM(t);if(!o||o.type!=='write')continue;
+      let w=S.writings.find(x=>x.name===o.name)||S.writings.find(x=>(x._syncId||x.id)===o.id);
+      if(!w){w={id:uid()};S.writings.push(w);}
+      Object.assign(w,{_syncId:o.id,name:o.name,type:o.wtype||w.type,deadline:o.deadline||'',
+        cur:parseInt(o.cur)||0,total:parseInt(o.total)||100,unit:o.unit||'字',figure:o.figure||'',
+        claims:o.claims||w.claims||[],note:o.note||''});n++;}
+    // refs（按 title 合并）
+    for(const t of await readDir('literature')){const o=wbParseFM(t);if(!o||o.type!=='lit')continue;
+      let r=S.refs.find(x=>x.title===o.title);
+      if(!r){r={id:uid()};S.refs.push(r);}
+      Object.assign(r,{_syncId:o.id,title:o.title,status:o.status||r.status,placement:o.placement||r.placement||[],
+        authors:o.authors||r.authors,year:o.year||r.year,journal:o.journal||r.journal,tag:o.tag||r.tag,
+        question:o.question||'',citable:o.citable||'',note:o.note||r.note||''});n++;}
+    // experiments（按 code/id 合并）
+    for(const t of await readDir('experiments')){const o=wbParseFM(t);if(!o||o.type!=='exp')continue;
+      let e=S.experiments.find(x=>(x.code||x.id)===o.id);
+      if(!e){e={id:uid()};S.experiments.push(e);}
+      Object.assign(e,{code:o.id,name:o.name,status:o.status||e.status,start:o.start||'',end:o.end||'',
+        readouts:o.readouts||'',figure:o.figure||'',protocol:o.protocol||e.protocol||'',claims:o.claims||e.claims||[],
+        blocker:o.blocker||'',line:o.line||e.line||'',note:o.note||e.note||''});n++;}
+    // figures（按 id + updated 合并）
+    for(const t of await readDir('figures')){const o=wbParseFM(t);if(!o||o.type!=='figure')continue;
+      const i=S.figures.findIndex(x=>x.id===o.id);
+      if(i<0){S.figures.push({id:o.id,number:parseInt(o.number)||0,code:o.code||'',title:o.title||'',
+        status:o.status||'',tone:o.tone||'amber',updated:o.updated||'',conclusion:o.conclusion||'',
+        experiment:o.experiment||'',completed:o.completed||[],pending:o.pending||[],boundary:o.boundary||''});n++;}
+      else if(String(o.updated||'')>String(S.figures[i].updated||'')){
+        S.figures[i]=Object.assign({},S.figures[i],{status:o.status,tone:o.tone,updated:o.updated,
+          conclusion:o.conclusion,experiment:o.experiment,completed:o.completed,pending:o.pending,boundary:o.boundary});n++;}}
+    // protocols（按 code 合并）
+    for(const t of await readDir('protocols')){const o=wbParseFM(t);if(!o||o.type!=='protocol')continue;
+      let p=(S.protocols||[]).find(x=>x.code===o.id);
+      if(!p){p={id:uid()};if(!S.protocols)S.protocols=[];S.protocols.push(p);}
+      Object.assign(p,{code:o.id,title:o.title,linkedExps:o.linkedExps||'',version:o.version||'v1',
+        status:o.status||'draft',purpose:o.purpose||'',materials:o.materials||'',
+        steps:o.steps||'',critical:o.critical||'',note:o.note||''});n++;}
+    // 小鼠/种鼠/窝次（结构化繁育统计；空数量保持 null）
+    for(const t of await readDir('mice')){const o=wbParseFM(t);if(!o||o.type!=='mouse')continue;
+      let m=(S.mice||[]).find(x=>x.tag===(o.tag||o.id));
+      if(!m){m={id:uid()};S.mice.push(m);}
+      Object.assign(m,{_syncId:o.id,tag:o.tag||o.id,loc:o.loc||'IVC',role:o.role||'待分类',count:wbMaybeNumber(o.count),
+        genotype:o.genotype||'',sex:o.sex||'',dob:o.dob||'',bg:o.bg||'',breederCode:o.breederCode||'',litter:o.litter||'',
+        quality:o.quality||'待核验',status:o.status||'在养',assigned:o.assigned||'',note:o.note||''});n++;}
+    for(const t of await readDir('breeders')){const o=wbParseFM(t);if(!o||o.type!=='breeder')continue;
+      let b=(S.breeders||[]).find(x=>x.code===(o.code||o.id));
+      if(!b){b={id:uid()};S.breeders.push(b);}
+      Object.assign(b,{_syncId:o.id,code:o.code||o.id,loc:o.loc||'IVC',cross:o.cross||'',sireTag:o.sireTag||'',damTag:o.damTag||'',
+        maleCount:wbMaybeNumber(o.maleCount),femaleCount:wbMaybeNumber(o.femaleCount),matingDate:o.matingDate||'',status:o.status||'在繁',note:o.note||''});n++;}
+    for(const t of await readDir('litters')){const o=wbParseFM(t);if(!o||o.type!=='litter')continue;
+      let l=(S.litters||[]).find(x=>x.code===(o.code||o.id));
+      if(!l){l={id:uid()};S.litters.push(l);}
+      Object.assign(l,{_syncId:o.id,code:o.code||o.id,breederCode:o.breederCode||'',deliveryDate:o.deliveryDate||'',birthDate:o.birthDate||o.deliveryDate||'',
+        bornCount:wbMaybeNumber(o.bornCount),aliveCount:wbMaybeNumber(o.aliveCount),weanedCount:wbMaybeNumber(o.weanedCount),
+        maleCount:wbMaybeNumber(o.maleCount),femaleCount:wbMaybeNumber(o.femaleCount),genotype:o.genotype||'',status:o.status||'待鉴定',note:o.note||''});n++;}
+    ensureMouseColony(S);
+    ensureReagentInventory(S);
+    S.figures.sort((a,b)=>(a.number||0)-(b.number||0));
+    save();render();toast('已导入/更新 '+n+' 条');
+  }catch(e){if(e.name!=='AbortError')toast('导入失败：'+e.message);}
+}
+
+/* ================= boot ================= */
+function applyTheme(){
+  document.documentElement.setAttribute('data-theme', S.ui.theme||'light');
+  const cb = document.getElementById('theme-cb');
+  if(cb) cb.checked = (S.ui.theme==='dark');
+}
+function render(){
+  const m = MODULES.find(x=>x.id===S.ui.mod) || MODULES[0];
+  document.getElementById('page-title').textContent = m.label;
+  const sub = MODULE_SUB[m.id] ? `<div class="page-sub">${MODULE_SUB[m.id]}</div>` : '';
+  document.getElementById('main').innerHTML = sub + (VIEWS[m.id] ? VIEWS[m.id]() : '');
+  renderDrawer();
+}
+applyTheme();
+render();
+</script>
+<script src="p08-v2.js"></script>
+</body>
+</html>
