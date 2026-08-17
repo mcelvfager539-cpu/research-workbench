@@ -23,7 +23,7 @@
 
 ```bash
 # 克隆仓库
-git clone https://github.com/yourname/research-workbench.git
+git clone https://github.com/mcelvfager539-cpu/research-workbench.git
 cd research-workbench
 
 # 直接用浏览器打开 index.html
