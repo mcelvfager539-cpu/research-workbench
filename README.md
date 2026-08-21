@@ -61,9 +61,8 @@ research-workbench/
 ├── paper-platform.html     # 论文写作平台（八图骨架）
 ├── workbuddy_server.py     # 本地 server（Zotero 中转 + 文件夹扫描）
 ├── docs/
-│   ├── screenshots/        # 截图
-│   ├── installation.md     # 详细安装指南
-│   └── customization.md    # 自定义指南
+│   ├── getting-started.md  # 10 分钟上手指南
+│   └── platform-overview.md # 平台各模块说明
 ├── LICENSE                 # MIT
 └── README.md
 ```
@@ -78,7 +77,7 @@ research-workbench/
 
 ### 添加你自己的项目数据
 
-打开 `index.html`，找到 `const S = {` 种子数据块，替换为你自己的项目信息。所有数据结构都在 SCHEMAS 对象中定义，字段一目了然。
+打开 `index.html`，找到 `function seed()`（第 339 行附近），函数返回的 demo 数据就是首次打开时看到的种子内容，替换为你自己的项目信息即可。所有数据结构都在其上方的 `const SCHEMAS = {` 对象中定义，字段一目了然。
 
 ### 修改配色
 
@@ -98,7 +97,7 @@ research-workbench/
 
 编辑 `workbuddy_server.py` 中的 `IMPACT_FACTORS` 字典，添加你的期刊映射。
 
-详见 [docs/customization.md](docs/customization.md)。
+平台各模块的详细说明见 [docs/platform-overview.md](docs/platform-overview.md)，快速上手见 [docs/getting-started.md](docs/getting-started.md)。
 
 ## 适配场景
 
